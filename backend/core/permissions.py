@@ -15,6 +15,7 @@ ALL_PERMISSIONS: frozenset[str] = frozenset(
         "invoice.edit",
         "invoice.pay",
         "invoice.cancel",
+        "invoice.status",
         "finance.view",
         "finance.create",
         "finance.void",
@@ -35,6 +36,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "invoice.create",
             "invoice.edit",
             "invoice.pay",
+            "invoice.status",
             "finance.view",
             "finance.create",
             "stock.view",
@@ -43,7 +45,14 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     ),
     Role.STOREKEEPER: frozenset({"stock.view", "stock.edit"}),
     Role.STAFF: frozenset(
-        {"customer.view", "customer.edit", "invoice.view", "invoice.create", "stock.view"}
+        {
+            "customer.view",
+            "customer.edit",
+            "invoice.view",
+            "invoice.create",
+            "invoice.status",
+            "stock.view",
+        }
     ),
 }
 

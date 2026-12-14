@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/components/SessionContext";
 import { Link } from "@/i18n/navigation";
 import { useDateFormat } from "@/lib/dates";
+import { moneySign } from "@/lib/money";
 import { invoiceHref } from "@/features/invoicing/links";
 
 import { useInvoice } from "../hooks/queries";
@@ -99,7 +100,12 @@ export default function InvoicePrint() {
             <span className="font-semibold">{inv.customer.name}</span>
           </p>
           <p>
-            <span className="text-muted-foreground">{t("section")}</span> {inv.section.name}
+            {inv.delivery_date && (
+              <>
+                <span className="text-muted-foreground">{t("deliveryDate")}</span>{" "}
+                {formatDate(inv.delivery_date)}
+              </>
+            )}
           </p>
           <p>
             <span className="text-muted-foreground">{t("mobile")}</span>{" "}
@@ -118,6 +124,7 @@ export default function InvoicePrint() {
             <tr className="border-y border-foreground text-left">
               <th className="w-10 py-2">#</th>
               <th className="py-2">{t("description")}</th>
+              <th className="py-2">{t("sectionColumn")}</th>
               {showGsm && <th className="py-2 text-right">{t("gsm")}</th>}
               <th className="py-2 text-right">{t("quantity")}</th>
               <th className="py-2 text-right">{t("rate")}</th>
@@ -129,6 +136,7 @@ export default function InvoicePrint() {
               <tr key={i} className="border-b border-border break-inside-avoid">
                 <td className="py-1.5">{i + 1}</td>
                 <td className="py-1.5">{item.description}</td>
+                <td className="py-1.5">{item.section.name}</td>
                 {showGsm && <td className="py-1.5 text-right tabular-nums">{item.gsm ?? ""}</td>}
                 <td className="py-1.5 text-right tabular-nums">{Number(item.quantity)}</td>
                 <td className="py-1.5 text-right">
@@ -183,6 +191,11 @@ export default function InvoicePrint() {
                 <Money value={inv.due} />
               </dd>
             </div>
+            {inv.payment_due_date && moneySign(inv.due) > 0 && (
+              <p className="text-right text-[12px]">
+                {t("paymentDueDate", { date: formatDate(inv.payment_due_date) })}
+              </p>
+            )}
           </dl>
         </section>
 

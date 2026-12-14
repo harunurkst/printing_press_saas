@@ -31,6 +31,7 @@ import { useCustomer, useInvoices } from "../hooks/queries";
 import { useIdParam } from "../hooks/useIdParam";
 
 import CustomerEditDialog from "./CustomerEditDialog";
+import OrderStatusBadge from "./OrderStatusBadge";
 import PaymentStatusBadge from "./PaymentStatusBadge";
 
 export default function CustomerDetailView() {
@@ -125,7 +126,7 @@ export default function CustomerDetailView() {
                       >
                         <TableCell className="font-medium tabular-nums">#{inv.memo_no}</TableCell>
                         <TableCell>{formatDate(inv.date)}</TableCell>
-                        <TableCell>{inv.section_name}</TableCell>
+                        <TableCell>{inv.sections.join(", ")}</TableCell>
                         <TableCell className="text-right">
                           <Money value={inv.total} />
                         </TableCell>
@@ -133,7 +134,10 @@ export default function CustomerDetailView() {
                           <Money value={inv.due} />
                         </TableCell>
                         <TableCell>
-                          <PaymentStatusBadge status={inv.payment_status} />
+                          <div className="flex flex-wrap gap-1">
+                            <PaymentStatusBadge status={inv.payment_status} />
+                            <OrderStatusBadge status={inv.order_status} />
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}

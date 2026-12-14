@@ -14,6 +14,7 @@ from invoicing.serializers import (
     InvoiceDetailSerializer,
     InvoiceListSerializer,
     InvoiceUpdateSerializer,
+    OrderStatusSerializer,
     PaymentCreateSerializer,
     SectionSerializer,
 )
@@ -68,7 +69,7 @@ class CustomerViewSet(
         qs = (
             Invoice.objects.with_balance()
             .filter(organization=self.org, customer=customer)
-            .select_related("section")
+            .prefetch_related("items__section")
         )
         page = self.paginate_queryset(qs)
         return self.get_paginated_response(InvoiceListSerializer(page, many=True).data)
@@ -83,14 +84,15 @@ class InvoiceViewSet(TenantViewSet, mixins.ListModelMixin, mixins.RetrieveModelM
         "update": "invoice.edit",
         "payments": "invoice.pay",
         "cancel": "invoice.cancel",
+        "order_status": "invoice.status",
     }
 
     def get_queryset(self):
         qs = Invoice.objects.with_balance().filter(organization=self.org)
         if self.action == "list":
-            return qs.select_related("section")
-        return qs.select_related("section", "created_by", "cancelled_by").prefetch_related(
-            "items", "payments__created_by"
+            return qs.prefetch_related("items__section")
+        return qs.select_related("created_by", "cancelled_by").prefetch_related(
+            "items__section", "payments__created_by"
         )
 
     def get_serializer_class(self):
@@ -122,6 +124,13 @@ class InvoiceViewSet(TenantViewSet, mixins.ListModelMixin, mixins.RetrieveModelM
         data = self._valid(PaymentCreateSerializer).validated_data
         services.add_payment(self.org, request.user, invoice.pk, **data)
         return self._detail(invoice.pk, status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"], url_path="order-status")
+    def order_status(self, request, pk=None):
+        invoice = self.get_object()
+        data = self._valid(OrderStatusSerializer).validated_data
+        services.set_order_status(self.org, request.user, invoice.pk, status=data["order_status"])
+        return self._detail(invoice.pk)
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):

@@ -34,8 +34,7 @@ def make_invoice(
         org,
         user,
         customer=CustomerInput(mobile=mobile, name=name, address="Dhaka"),
-        section_id=section.id,
-        items=[ItemInput("Visiting card", Decimal("1"), Decimal(total))],
+        items=[ItemInput("Visiting card", Decimal("1"), Decimal(total), section.id)],
         advance=Decimal(advance),
         **kwargs,
     )

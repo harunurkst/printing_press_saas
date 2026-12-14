@@ -58,10 +58,11 @@ import { moneySign } from "@/lib/money";
 
 import { useInvoices, useSections } from "../hooks/queries";
 import { MEMO_SEARCH_ID, memoToOpenOnEnter, newMemoMobile, searchTermFor } from "../search";
-import type { InvoiceListItem } from "../types";
+import { ORDER_STATUSES, type InvoiceListItem, type OrderStatus } from "../types";
 
 import Highlight from "./Highlight";
 import PaymentDialog from "./PaymentDialog";
+import OrderStatusBadge from "./OrderStatusBadge";
 import PaymentStatusBadge from "./PaymentStatusBadge";
 
 const ALL = "all";
@@ -71,6 +72,7 @@ const filterParsers = {
   page: parseAsInteger.withDefault(1),
   q: parseAsString.withDefault(""),
   status: parseAsStringLiteral(["active", "cancelled"] as const),
+  order: parseAsStringLiteral(ORDER_STATUSES),
   due: parseAsBoolean.withDefault(false),
   from: parseAsString.withDefault(""),
   to: parseAsString.withDefault(""),
@@ -86,6 +88,7 @@ const filterParsers = {
 export default function InvoiceList() {
   const { formatDate } = useDateFormat();
   const t = useTranslations("invoicing.list");
+  const tOrder = useTranslations("invoicing.orderStatus");
   const router = useRouter();
   const { can } = useCan();
   const [filters, setFilters] = useQueryStates(filterParsers);
@@ -102,6 +105,7 @@ export default function InvoiceList() {
   const isToday = filters.from === today && filters.to === today;
   const moreFilterCount = [
     filters.status,
+    filters.order,
     filters.section,
     !isToday && (filters.from || filters.to),
   ].filter(Boolean).length;
@@ -114,6 +118,7 @@ export default function InvoiceList() {
     page: filters.page,
     q: filters.q.trim(),
     status: filters.status ?? "",
+    order_status: filters.order ?? "",
     has_due: filters.due || undefined,
     date_from: filters.from,
     date_to: filters.to,
@@ -306,6 +311,27 @@ export default function InvoiceList() {
                 </Select>
               </div>
               <div className="grid gap-1.5">
+                <Label htmlFor="order-filter">{t("orderStatus")}</Label>
+                <Select
+                  value={filters.order ?? ALL}
+                  onValueChange={(v) =>
+                    void setFilters({ order: v === ALL ? null : (v as OrderStatus), page: 1 })
+                  }
+                >
+                  <SelectTrigger id="order-filter" className="w-36">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>{t("allOrderStatuses")}</SelectItem>
+                    {ORDER_STATUSES.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {tOrder(s)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-1.5">
                 <Label htmlFor="section-filter">{t("section")}</Label>
                 <Select
                   value={filters.section ? String(filters.section) : ALL}
@@ -410,6 +436,7 @@ export default function InvoiceList() {
                   <TableHead className="text-right">{t("total")}</TableHead>
                   <TableHead className="text-right">{t("due")}</TableHead>
                   <TableHead className="w-28">{t("status")}</TableHead>
+                  <TableHead className="w-32">{t("orderStatus")}</TableHead>
                   <TableHead className="w-32">
                     <span className="sr-only">{t("actions")}</span>
                   </TableHead>
@@ -456,7 +483,7 @@ export default function InvoiceList() {
                           />
                         </div>
                       </TableCell>
-                      <TableCell>{inv.section_name}</TableCell>
+                      <TableCell>{inv.sections.join(", ")}</TableCell>
                       <TableCell className="text-right">
                         <Money value={inv.total} />
                       </TableCell>
@@ -468,6 +495,14 @@ export default function InvoiceList() {
                       </TableCell>
                       <TableCell>
                         <PaymentStatusBadge status={inv.payment_status} />
+                      </TableCell>
+                      <TableCell>
+                        <OrderStatusBadge status={inv.order_status} />
+                        {inv.delivery_date && inv.order_status !== "delivered" && (
+                          <div className="text-muted-foreground mt-1 text-xs">
+                            {t("deliverBy", { date: formatDate(inv.delivery_date) })}
+                          </div>
+                        )}
                       </TableCell>
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">

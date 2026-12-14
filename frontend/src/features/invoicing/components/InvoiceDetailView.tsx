@@ -32,6 +32,8 @@ import { useInvoice } from "../hooks/queries";
 import { useIdParam } from "../hooks/useIdParam";
 
 import CancelInvoiceDialog from "./CancelInvoiceDialog";
+import OrderStatusBadge from "./OrderStatusBadge";
+import OrderStatusSelect from "./OrderStatusSelect";
 import PaymentDialog from "./PaymentDialog";
 import PaymentStatusBadge from "./PaymentStatusBadge";
 
@@ -63,7 +65,7 @@ export default function InvoiceDetailView() {
   const active = inv.status === "active";
   const hasDue = moneySign(inv.due) > 0;
   const showGsm = inv.items.some((i) => i.gsm !== null); // no empty column for non-paper work
-  const labelSpan = showGsm ? 5 : 4;
+  const labelSpan = showGsm ? 6 : 5;
 
   return (
     <>
@@ -73,6 +75,16 @@ export default function InvoiceDetailView() {
         actions={
           <>
             <PaymentStatusBadge status={inv.payment_status} />
+            {active ? (
+              <Can
+                permission={PERMISSIONS.INVOICE_STATUS}
+                fallback={<OrderStatusBadge status={inv.order_status} />}
+              >
+                <OrderStatusSelect invoice={inv} />
+              </Can>
+            ) : (
+              <OrderStatusBadge status={inv.order_status} />
+            )}
             {active && hasDue && (
               <Can permission={PERMISSIONS.INVOICE_PAY}>
                 <Button onClick={() => setPaying(true)}>
@@ -140,8 +152,13 @@ export default function InvoiceDetailView() {
                 <Info label={t("mobile")}>
                   <span className="tabular-nums">{inv.customer.mobile}</span>
                 </Info>
-                <Info label={t("section")}>{inv.section.name}</Info>
                 <Info label={t("createdBy")}>{inv.created_by}</Info>
+                <Info label={t("deliveryDate")}>
+                  {inv.delivery_date ? formatDate(inv.delivery_date) : "—"}
+                </Info>
+                <Info label={t("paymentDueDate")}>
+                  {inv.payment_due_date ? formatDate(inv.payment_due_date) : "—"}
+                </Info>
                 {inv.customer.address && <Info label={t("address")}>{inv.customer.address}</Info>}
                 {inv.note && <Info label={t("note")}>{inv.note}</Info>}
               </dl>
@@ -153,6 +170,7 @@ export default function InvoiceDetailView() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">#</TableHead>
+                  <TableHead>{t("section")}</TableHead>
                   <TableHead>{t("item")}</TableHead>
                   {showGsm && <TableHead className="text-right">{t("gsm")}</TableHead>}
                   <TableHead className="text-right">{t("quantity")}</TableHead>
@@ -164,6 +182,7 @@ export default function InvoiceDetailView() {
                 {inv.items.map((item, i) => (
                   <TableRow key={i}>
                     <TableCell className="text-muted-foreground">{i + 1}</TableCell>
+                    <TableCell className="text-muted-foreground">{item.section.name}</TableCell>
                     <TableCell>{item.description}</TableCell>
                     {showGsm && (
                       <TableCell className="text-right tabular-nums">{item.gsm ?? "—"}</TableCell>

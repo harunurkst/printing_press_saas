@@ -17,6 +17,7 @@ export default function SectionSelect({
   onChange,
   placeholder,
   invalid,
+  ariaLabel,
 }: {
   id?: string;
   sections: readonly Section[];
@@ -24,10 +25,11 @@ export default function SectionSelect({
   onChange: (value: string) => void;
   placeholder?: string;
   invalid?: boolean;
+  ariaLabel?: string;
 }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger id={id} className="w-full" aria-invalid={invalid}>
+      <SelectTrigger id={id} className="w-full" aria-invalid={invalid} aria-label={ariaLabel}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

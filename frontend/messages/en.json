@@ -218,7 +218,8 @@
       "passwordLength": "Password must be at least 8 characters",
       "phoneLength": "Phone numbers can be at most 100 characters in total",
       "gsm": "GSM must be a whole number like 80 or 300 (leave empty if not paper)",
-      "adjustReason": "Enter why the count changed, like \"damaged\" or \"recount\""
+      "adjustReason": "Enter why the count changed, like \"damaged\" or \"recount\"",
+      "beforeMemoDate": "Pick a date on or after the memo date"
     }
   },
   "invoicing": {
@@ -272,7 +273,10 @@
       "noMemosForMobile": "No memos for {mobile} yet",
       "noMemosForMobileHint": "This number hasn't had a memo. Start one now; the mobile is filled in for you.",
       "newMemoForMobile": "New memo for this number",
-      "headerSearchPlaceholder": "Find memo: no., mobile, name"
+      "headerSearchPlaceholder": "Find memo: no., mobile, name",
+      "orderStatus": "Order",
+      "allOrderStatuses": "All orders",
+      "deliverBy": "Deliver by {date}"
     },
     "form": {
       "newTitle": "New memo",
@@ -280,11 +284,9 @@
       "editTitle": "Edit memo #{memo}",
       "cannotEditCancelled": "A cancelled memo can't be edited",
       "details": "Work",
-      "section": "Section",
-      "sectionPlaceholder": "Choose a section",
       "date": "Date",
       "note": "Note",
-      "notePlaceholder": "Delivery date, paper, special instructions…",
+      "notePlaceholder": "Paper, special instructions…",
       "save": "Save",
       "saveAndPrint": "Save & print",
       "cancel": "Cancel",
@@ -313,7 +315,10 @@
         "removeRow": "Remove row {n}",
         "add": "Add row",
         "gsm": "GSM",
-        "gsmOf": "GSM, row {n}"
+        "gsmOf": "GSM, row {n}",
+        "section": "Section",
+        "sectionPlaceholder": "Section",
+        "sectionOf": "Section, row {n}"
       },
       "totals": {
         "subtotal": "Subtotal",
@@ -323,7 +328,9 @@
         "method": "Paid by",
         "due": "Due",
         "alreadyPaid": "Already paid"
-      }
+      },
+      "deliveryDate": "Delivery date",
+      "paymentDueDate": "Payment due by"
     },
     "detail": {
       "title": "Memo #{memo}",
@@ -352,7 +359,9 @@
       "payments": "Payments",
       "noPayments": "No payments yet",
       "refund": "Refund",
-      "gsm": "GSM"
+      "gsm": "GSM",
+      "deliveryDate": "Delivery date",
+      "paymentDueDate": "Payment due by"
     },
     "payment": {
       "title": "Payment for memo #{memo}",
@@ -401,7 +410,6 @@
       "customer": "Name:",
       "mobile": "Mobile:",
       "address": "Address:",
-      "section": "Section:",
       "description": "Description",
       "quantity": "Qty",
       "rate": "Rate",
@@ -416,7 +424,18 @@
       "customerSignature": "Customer's signature",
       "authorizedSignature": "Authorized signature",
       "thanks": "Thank you for your business.",
-      "gsm": "GSM"
+      "gsm": "GSM",
+      "sectionColumn": "Section",
+      "deliveryDate": "Delivery:",
+      "paymentDueDate": "Pay by {date}"
+    },
+    "orderStatus": {
+      "label": "Order status",
+      "pending": "Pending",
+      "working": "Working",
+      "ready": "Ready",
+      "delivered": "Delivered",
+      "changed": "Order status: {status}"
     }
   },
   "finance": {

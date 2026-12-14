@@ -218,7 +218,8 @@
       "passwordLength": "পাসওয়ার্ড অন্তত 8 অক্ষরের হতে হবে",
       "phoneLength": "ফোন নম্বরগুলো মিলিয়ে সর্বোচ্চ 100 অক্ষর হতে পারে",
       "gsm": "জিএসএম পূর্ণ সংখ্যা হতে হবে, যেমন 80 বা 300 (কাগজ না হলে খালি রাখুন)",
-      "adjustReason": "গণনা কেন বদলেছে লিখুন, যেমন \"নষ্ট\" বা \"পুনরায় গণনা\""
+      "adjustReason": "গণনা কেন বদলেছে লিখুন, যেমন \"নষ্ট\" বা \"পুনরায় গণনা\"",
+      "beforeMemoDate": "মেমোর তারিখের দিন বা তার পরের তারিখ দিন"
     }
   },
   "invoicing": {
@@ -272,7 +273,10 @@
       "noMemosForMobile": "{mobile} নম্বরে এখনো কোনো মেমো নেই",
       "noMemosForMobileHint": "এই নম্বরে কোনো মেমো হয়নি। এখনই একটি শুরু করুন; মোবাইল নম্বর বসানো থাকবে।",
       "newMemoForMobile": "এই নম্বরে নতুন মেমো",
-      "headerSearchPlaceholder": "মেমো খুঁজুন: নং, মোবাইল, নাম"
+      "headerSearchPlaceholder": "মেমো খুঁজুন: নং, মোবাইল, নাম",
+      "orderStatus": "অর্ডার",
+      "allOrderStatuses": "সব অর্ডার",
+      "deliverBy": "ডেলিভারি {date}"
     },
     "form": {
       "newTitle": "নতুন মেমো",
@@ -280,11 +284,9 @@
       "editTitle": "মেমো #{memo} সম্পাদনা",
       "cannotEditCancelled": "বাতিল মেমো সম্পাদনা করা যায় না",
       "details": "কাজ",
-      "section": "বিভাগ",
-      "sectionPlaceholder": "একটি বিভাগ বাছুন",
       "date": "তারিখ",
       "note": "নোট",
-      "notePlaceholder": "ডেলিভারির তারিখ, কাগজ, বিশেষ নির্দেশনা…",
+      "notePlaceholder": "কাগজ, বিশেষ নির্দেশনা…",
       "save": "সংরক্ষণ",
       "saveAndPrint": "সংরক্ষণ ও প্রিন্ট",
       "cancel": "বাতিল",
@@ -313,7 +315,10 @@
         "removeRow": "সারি {n} মুছুন",
         "add": "সারি যোগ করুন",
         "gsm": "জিএসএম",
-        "gsmOf": "জিএসএম, সারি {n}"
+        "gsmOf": "জিএসএম, সারি {n}",
+        "section": "বিভাগ",
+        "sectionPlaceholder": "বিভাগ",
+        "sectionOf": "বিভাগ, সারি {n}"
       },
       "totals": {
         "subtotal": "উপমোট",
@@ -323,7 +328,9 @@
         "method": "যেভাবে দিয়েছেন",
         "due": "বাকি",
         "alreadyPaid": "আগেই জমা"
-      }
+      },
+      "deliveryDate": "ডেলিভারির তারিখ",
+      "paymentDueDate": "বাকি পরিশোধের তারিখ"
     },
     "detail": {
       "title": "মেমো #{memo}",
@@ -352,7 +359,9 @@
       "payments": "জমার হিসাব",
       "noPayments": "এখনো কোনো টাকা জমা হয়নি",
       "refund": "ফেরত",
-      "gsm": "জিএসএম"
+      "gsm": "জিএসএম",
+      "deliveryDate": "ডেলিভারির তারিখ",
+      "paymentDueDate": "বাকি পরিশোধের তারিখ"
     },
     "payment": {
       "title": "মেমো #{memo}-এর টাকা জমা",
@@ -401,7 +410,6 @@
       "customer": "নাম:",
       "mobile": "মোবাইল:",
       "address": "ঠিকানা:",
-      "section": "বিভাগ:",
       "description": "বিবরণ",
       "quantity": "পরিমাণ",
       "rate": "দর",
@@ -416,7 +424,18 @@
       "customerSignature": "গ্রাহকের স্বাক্ষর",
       "authorizedSignature": "কর্তৃপক্ষের স্বাক্ষর",
       "thanks": "আমাদের সাথে কাজ করার জন্য ধন্যবাদ।",
-      "gsm": "জিএসএম"
+      "gsm": "জিএসএম",
+      "sectionColumn": "বিভাগ",
+      "deliveryDate": "ডেলিভারি:",
+      "paymentDueDate": "পরিশোধের তারিখ {date}"
+    },
+    "orderStatus": {
+      "label": "অর্ডারের অবস্থা",
+      "pending": "অপেক্ষমাণ",
+      "working": "কাজ চলছে",
+      "ready": "প্রস্তুত",
+      "delivered": "ডেলিভারি হয়েছে",
+      "changed": "অর্ডারের অবস্থা: {status}"
     }
   },
   "finance": {

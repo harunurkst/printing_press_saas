@@ -59,6 +59,15 @@ class InvoiceStatus(models.TextChoices):
     CANCELLED = "cancelled", "Cancelled"
 
 
+class OrderStatus(models.TextChoices):
+    """Where the job is in the press. Separate from InvoiceStatus, which is about money."""
+
+    PENDING = "pending", "Pending"
+    WORKING = "working", "Working"
+    READY = "ready", "Ready"
+    DELIVERED = "delivered", "Delivered"
+
+
 def signed_amount() -> Case:
     """Payment amount with refunds negative, for summing net paid."""
     return Case(When(kind=PaymentKind.REFUND, then=-F("amount")), default=F("amount"))
@@ -89,7 +98,12 @@ class Invoice(TenantModel):
     customer_name = models.CharField(max_length=200)
     customer_mobile = models.CharField(max_length=11)
     customer_address = models.TextField(blank=True)
-    section = models.ForeignKey(Section, on_delete=models.PROTECT, related_name="invoices")
+    # Dates promised to the customer; both optional.
+    delivery_date = models.DateField(null=True, blank=True)
+    payment_due_date = models.DateField(null=True, blank=True)
+    order_status = models.CharField(
+        max_length=10, choices=OrderStatus.choices, default=OrderStatus.PENDING
+    )
     subtotal = money_field()
     discount = money_field(default=ZERO)
     total = money_field()
@@ -121,6 +135,7 @@ class Invoice(TenantModel):
         indexes = [
             models.Index(fields=["organization", "date"]),
             models.Index(fields=["organization", "customer_mobile"]),
+            models.Index(fields=["organization", "order_status"]),
         ]
 
     def __str__(self) -> str:
@@ -132,6 +147,7 @@ class InvoiceItem(models.Model):
 
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="items")
     position = models.PositiveSmallIntegerField()
+    section = models.ForeignKey(Section, on_delete=models.PROTECT, related_name="items")
     description = models.CharField(max_length=255)
     quantity = quantity_field()
     unit_price = money_field()

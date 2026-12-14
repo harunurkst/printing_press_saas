@@ -10,6 +10,7 @@ import type {
   InvoiceFilters,
   InvoiceListItem,
   InvoiceUpdateInput,
+  OrderStatus,
   PaymentMethod,
   Section,
 } from "../types";
@@ -37,6 +38,10 @@ export function addPayment(
   input: { amount: string; method: PaymentMethod; note: string },
 ): Promise<InvoiceDetail> {
   return axios.post(`/invoices/${id}/payments/`, input);
+}
+
+export function setOrderStatus(id: number, orderStatus: OrderStatus): Promise<InvoiceDetail> {
+  return axios.post(`/invoices/${id}/order-status/`, { order_status: orderStatus });
 }
 
 export function cancelInvoice(

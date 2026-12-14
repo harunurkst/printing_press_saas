@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Printer, Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
-import { Controller, FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import FieldErrorText from "@/components/forms/FieldErrorText";
@@ -36,7 +36,6 @@ import type { InvoiceDetail } from "../types";
 import CustomerFields from "./CustomerFields";
 import InvoiceItemsEditor from "./InvoiceItemsEditor";
 import InvoiceTotalsPanel from "./InvoiceTotalsPanel";
-import SectionSelect from "./SectionSelect";
 
 type Props = {
   invoice?: InvoiceDetail;
@@ -49,8 +48,9 @@ function emptyValues(mobile = ""): InvoiceFormValues {
     mobile,
     name: "",
     address: "",
-    section: "",
     date: todayInDhaka(),
+    deliveryDate: "",
+    paymentDueDate: "",
     items: [EMPTY_ITEM],
     discount: "",
     advance: "",
@@ -74,17 +74,19 @@ export default function InvoiceForm({ invoice, initialMobile }: Props) {
     defaultValues: invoice ? fromInvoice(invoice) : emptyValues(initialMobile),
     mode: "onTouched",
   });
-  const { control, register, handleSubmit, setError, getValues, setValue, formState } = form;
+  const { register, handleSubmit, setError, getValues, setValue, formState } = form;
   const serverErrors = useServerErrors(setError, INVOICE_FORM_FIELDS, INVOICE_SERVER_FIELDS);
 
-  const activeSections = (sections.data ?? []).filter(
-    (s) => s.is_active || String(s.id) === getValues("section"),
+  // Inactive sections stay listed only where an existing line already uses them.
+  const usedSectionIds = new Set((invoice?.items ?? []).map((i) => i.section.id));
+  const sectionChoices = (sections.data ?? []).filter(
+    (s) => s.is_active || usedSectionIds.has(s.id),
   );
 
   useEffect(() => {
     // Preselect the first section so the common case needs no extra keystrokes.
     const first = sections.data?.find((s) => s.is_active);
-    if (!getValues("section") && first) setValue("section", String(first.id));
+    if (!getValues("items.0.section") && first) setValue("items.0.section", String(first.id));
   }, [sections.data, getValues, setValue]);
 
   async function onSubmit(values: InvoiceFormValues) {
@@ -138,32 +140,24 @@ export default function InvoiceForm({ invoice, initialMobile }: Props) {
             <CardTitle className="text-base">{t("details")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2 lg:max-w-xl">
-              <Field data-invalid={!!formState.errors.section}>
-                <FieldLabel htmlFor="section">{t("section")}</FieldLabel>
-                <Controller
-                  control={control}
-                  name="section"
-                  render={({ field, fieldState }) => (
-                    <SectionSelect
-                      id="section"
-                      sections={activeSections}
-                      value={field.value}
-                      onChange={field.onChange}
-                      placeholder={t("sectionPlaceholder")}
-                      invalid={fieldState.invalid}
-                    />
-                  )}
-                />
-                <FieldErrorText message={formState.errors.section?.message} />
-              </Field>
+            <div className="grid gap-4 sm:grid-cols-3 lg:max-w-3xl">
               <Field data-invalid={!!formState.errors.date}>
                 <FieldLabel htmlFor="date">{t("date")}</FieldLabel>
                 <Input id="date" type="date" max={todayInDhaka()} {...register("date")} />
                 <FieldErrorText message={formState.errors.date?.message} />
               </Field>
+              <Field data-invalid={!!formState.errors.deliveryDate}>
+                <FieldLabel htmlFor="deliveryDate">{t("deliveryDate")}</FieldLabel>
+                <Input id="deliveryDate" type="date" {...register("deliveryDate")} />
+                <FieldErrorText message={formState.errors.deliveryDate?.message} />
+              </Field>
+              <Field data-invalid={!!formState.errors.paymentDueDate}>
+                <FieldLabel htmlFor="paymentDueDate">{t("paymentDueDate")}</FieldLabel>
+                <Input id="paymentDueDate" type="date" {...register("paymentDueDate")} />
+                <FieldErrorText message={formState.errors.paymentDueDate?.message} />
+              </Field>
             </div>
-            <InvoiceItemsEditor />
+            <InvoiceItemsEditor sections={sectionChoices} />
           </CardContent>
         </Card>
 

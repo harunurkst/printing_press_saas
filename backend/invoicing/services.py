@@ -18,6 +18,7 @@ from invoicing.models import (
     Invoice,
     InvoiceItem,
     InvoiceStatus,
+    OrderStatus,
     Payment,
     PaymentKind,
     PaymentMethod,
@@ -40,6 +41,7 @@ class ItemInput:
     description: str
     quantity: Decimal
     unit_price: Decimal
+    section_id: int
     gsm: int | None = None  # paper weight; not every line is paper
 
 
@@ -59,21 +61,28 @@ def _paid(invoice: Invoice) -> Decimal:
     return Invoice.objects.with_balance().values_list("paid", flat=True).get(pk=invoice.pk)
 
 
-def _section(org: Organization, section_id: int) -> Section:
-    try:
-        return Section.objects.get(organization=org, pk=section_id, is_active=True)
-    except Section.DoesNotExist:
-        raise BusinessError("Choose a valid section.", field="section") from None
-
-
 def _check_date(value: Date) -> None:
     if value > timezone.localdate():
         raise BusinessError("Memo date cannot be in the future.", field="date")
 
 
-def _build_items(items: list[ItemInput]) -> tuple[list[InvoiceItem], Decimal]:
+def _check_promised_dates(memo_date: Date, **promised: Date | None) -> None:
+    for field, value in promised.items():
+        if value is not None and value < memo_date:
+            raise BusinessError("This date cannot be before the memo date.", field=field)
+
+
+def _build_items(org: Organization, items: list[ItemInput]) -> tuple[list[InvoiceItem], Decimal]:
     if not items:
         raise BusinessError("Add at least one item.", field="items")
+    wanted = {item.section_id for item in items}
+    usable = set(
+        Section.objects.filter(organization=org, pk__in=wanted, is_active=True).values_list(
+            "pk", flat=True
+        )
+    )
+    if wanted - usable:
+        raise BusinessError("Choose a valid section for every item.", field="items")
     rows = []
     for position, item in enumerate(items, start=1):
         if item.quantity <= 0 or item.unit_price < 0:
@@ -81,6 +90,7 @@ def _build_items(items: list[ItemInput]) -> tuple[list[InvoiceItem], Decimal]:
         rows.append(
             InvoiceItem(
                 position=position,
+                section_id=item.section_id,
                 description=item.description.strip(),
                 quantity=item.quantity,
                 unit_price=item.unit_price,
@@ -148,18 +158,19 @@ def create_invoice(
     user: User,
     *,
     customer: CustomerInput,
-    section_id: int,
     items: list[ItemInput],
     discount: Decimal = ZERO,
     date: Date | None = None,
     note: str = "",
     advance: Decimal = ZERO,
     advance_method: str = PaymentMethod.CASH,
+    delivery_date: Date | None = None,
+    payment_due_date: Date | None = None,
 ) -> Invoice:
     date = date or timezone.localdate()
     _check_date(date)
-    section = _section(org, section_id)
-    rows, subtotal = _build_items(items)
+    _check_promised_dates(date, delivery_date=delivery_date, payment_due_date=payment_due_date)
+    rows, subtotal = _build_items(org, items)
     _check_discount(discount, subtotal)
     total = subtotal - discount
     if advance < 0 or advance > total:
@@ -180,7 +191,8 @@ def create_invoice(
         customer_name=cust.name,
         customer_mobile=cust.mobile,
         customer_address=cust.address,
-        section=section,
+        delivery_date=delivery_date,
+        payment_due_date=payment_due_date,
         subtotal=subtotal,
         discount=discount,
         total=total,
@@ -200,24 +212,25 @@ def update_invoice(
     user: User,
     invoice_id: int,
     *,
-    section_id: int,
     items: list[ItemInput],
     discount: Decimal,
     date: Date,
     note: str,
+    delivery_date: Date | None = None,
+    payment_due_date: Date | None = None,
 ) -> Invoice:
     invoice = _locked_invoice(org, invoice_id)
     _check_date(date)
-    section = _section(org, section_id)
-    rows, subtotal = _build_items(items)
+    _check_promised_dates(date, delivery_date=delivery_date, payment_due_date=payment_due_date)
+    rows, subtotal = _build_items(org, items)
     _check_discount(discount, subtotal)
     total = subtotal - discount
     paid = _paid(invoice)
     if total < paid:
         raise BusinessError(f"Total cannot be less than the {paid} already paid.", field="items")
 
-    invoice.section = section
     invoice.date = date
+    invoice.delivery_date, invoice.payment_due_date = delivery_date, payment_due_date
     invoice.subtotal, invoice.discount, invoice.total = subtotal, discount, total
     invoice.note = note.strip()
     invoice.save()
@@ -225,6 +238,15 @@ def update_invoice(
     for row in rows:
         row.invoice = invoice
     InvoiceItem.objects.bulk_create(rows)
+    return invoice
+
+
+@transaction.atomic
+def set_order_status(org: Organization, user: User, invoice_id: int, *, status: str) -> Invoice:
+    """Move the job to any stage; staff may step back (e.g. Ready -> Working for a reprint)."""
+    invoice = _locked_invoice(org, invoice_id)
+    invoice.order_status = OrderStatus(status)
+    invoice.save(update_fields=["order_status", "updated_at"])
     return invoice
 
 

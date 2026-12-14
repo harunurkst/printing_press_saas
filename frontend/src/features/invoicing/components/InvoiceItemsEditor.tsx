@@ -3,7 +3,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { KeyboardEvent } from "react";
-import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
+import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
 import Money from "@/components/common/Money";
 import FieldErrorText from "@/components/forms/FieldErrorText";
@@ -20,20 +20,30 @@ import {
 import { lineTotal } from "@/lib/money";
 
 import { EMPTY_ITEM, type InvoiceFormValues } from "../schemas/invoiceForm";
+import type { Section } from "../types";
 
-export default function InvoiceItemsEditor() {
+import SectionSelect from "./SectionSelect";
+
+export default function InvoiceItemsEditor({ sections }: { sections: readonly Section[] }) {
   const t = useTranslations("invoicing.form.items");
-  const { control, register, setFocus, formState } = useFormContext<InvoiceFormValues>();
-  const { fields, append, remove } = useFieldArray({ control, name: "items" });
+  const { control, register, setFocus, formState, getValues } = useFormContext<InvoiceFormValues>();
+  const { fields, append: appendRow, remove } = useFieldArray({ control, name: "items" });
   const items = useWatch({ control, name: "items" });
   const errors = formState.errors.items;
+
+  // A new line usually belongs to the same section as the one above: copy it, so the common
+  // case needs no extra keystrokes.
+  function append(options: { focusName: `items.${number}.description` }) {
+    const last = getValues("items").at(-1);
+    appendRow({ ...EMPTY_ITEM, section: last?.section ?? "" }, options);
+  }
 
   // Enter in a row's price moves to the next row, adding one at the end (fast data entry).
   function onPriceKeyDown(event: KeyboardEvent<HTMLInputElement>, index: number) {
     if (event.key !== "Enter" || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
     if (index === fields.length - 1) {
-      append(EMPTY_ITEM, { focusName: `items.${index + 1}.description` });
+      append({ focusName: `items.${index + 1}.description` });
     } else {
       setFocus(`items.${index + 1}.description`);
     }
@@ -46,6 +56,7 @@ export default function InvoiceItemsEditor() {
           <TableHeader>
             <TableRow>
               <TableHead className="w-10">#</TableHead>
+              <TableHead className="w-40">{t("section")}</TableHead>
               <TableHead>{t("description")}</TableHead>
               <TableHead className="w-24 text-right">{t("gsm")}</TableHead>
               <TableHead className="w-28 text-right">{t("quantity")}</TableHead>
@@ -64,6 +75,23 @@ export default function InvoiceItemsEditor() {
               return (
                 <TableRow key={field.id} className="align-top">
                   <TableCell className="text-muted-foreground pt-4">{index + 1}</TableCell>
+                  <TableCell>
+                    <Controller
+                      control={control}
+                      name={`items.${index}.section`}
+                      render={({ field: section, fieldState }) => (
+                        <SectionSelect
+                          sections={sections}
+                          value={section.value}
+                          onChange={section.onChange}
+                          placeholder={t("sectionPlaceholder")}
+                          invalid={fieldState.invalid}
+                          ariaLabel={t("sectionOf", { n: index + 1 })}
+                        />
+                      )}
+                    />
+                    <FieldErrorText message={rowErrors?.section?.message} />
+                  </TableCell>
                   <TableCell>
                     <Input
                       {...register(`items.${index}.description`)}
@@ -133,7 +161,7 @@ export default function InvoiceItemsEditor() {
         type="button"
         variant="outline"
         size="sm"
-        onClick={() => append(EMPTY_ITEM, { focusName: `items.${fields.length}.description` })}
+        onClick={() => append({ focusName: `items.${fields.length}.description` })}
       >
         <Plus />
         {t("add")}

@@ -3,10 +3,18 @@ from decimal import Decimal
 
 import pytest
 import time_machine
+from django.utils import timezone
 
 from core.exceptions import BusinessError
 from invoicing import services
-from invoicing.models import Customer, Invoice, InvoiceStatus, PaymentKind, PaymentMethod
+from invoicing.models import (
+    Customer,
+    Invoice,
+    InvoiceStatus,
+    OrderStatus,
+    PaymentKind,
+    PaymentMethod,
+)
 from invoicing.services import CustomerInput, ItemInput
 from invoicing.tests.factories import CustomerFactory, SectionFactory, make_invoice
 
@@ -26,10 +34,9 @@ def section(org):
 def create(org, user, section, **kw):
     defaults = dict(
         customer=CustomerInput(mobile="+880 1712-345678", name="Rahim", address="Mirpur"),
-        section_id=section.id,
         items=[
-            ItemInput("Visiting card", Decimal("2"), Decimal("250.00")),
-            ItemInput("Poster", Decimal("1.5"), Decimal("100.33")),
+            ItemInput("Visiting card", Decimal("2"), Decimal("250.00"), section.id),
+            ItemInput("Poster", Decimal("1.5"), Decimal("100.33"), section.id),
         ],
     )
     defaults.update(kw)
@@ -105,7 +112,7 @@ def test_create_invoice_rejects_section_of_other_org(org, other_org, owner):
     foreign = SectionFactory(organization=other_org)
     with pytest.raises(BusinessError) as e:
         make_invoice(org, owner, section=foreign)
-    assert e.value.field == "section"
+    assert e.value.field == "items"
 
 
 def test_create_invoice_rejects_inactive_section(org, owner):
@@ -188,18 +195,17 @@ def test_update_invoice_replaces_items_and_recomputes(org, owner, section):
         org,
         owner,
         inv.id,
-        section_id=offset.id,
-        items=[ItemInput("Banner", Decimal("3"), Decimal("100"))],
+        items=[ItemInput("Banner", Decimal("3"), Decimal("100"), offset.id)],
         discount=Decimal("10"),
         date=inv.date,
         note="rush",
     )
-    assert (updated.subtotal, updated.total, updated.section, updated.note) == (
+    assert (updated.subtotal, updated.total, updated.note) == (
         Decimal("300"),
         Decimal("290"),
-        offset,
         "rush",
     )
+    assert [i.section for i in updated.items.all()] == [offset]
     assert updated.items.count() == 1
     assert updated.memo_no == inv.memo_no
     assert balance(updated) == (Decimal("200"), Decimal("90"))
@@ -212,8 +218,7 @@ def test_update_cannot_reduce_total_below_paid(org, owner, section):
             org,
             owner,
             inv.id,
-            section_id=section.id,
-            items=[ItemInput("Card", Decimal("1"), Decimal("499.99"))],
+            items=[ItemInput("Card", Decimal("1"), Decimal("499.99"), section.id)],
             discount=Decimal("0"),
             date=inv.date,
             note="",
@@ -260,8 +265,7 @@ def test_cancelled_invoice_is_frozen(org, owner, section):
             org,
             owner,
             inv.id,
-            section_id=section.id,
-            items=[ItemInput("x", Decimal("1"), Decimal("1"))],
+            items=[ItemInput("x", Decimal("1"), Decimal("1"), section.id)],
             discount=Decimal("0"),
             date=inv.date,
             note="",
@@ -274,3 +278,93 @@ def test_customer_due_sums_active_invoices_only(org, owner, section):
     c = make_invoice(org, owner, total="999", section=section)
     services.cancel_invoice(org, owner, c.id, reason="dup")
     assert services.customer_due(a.customer) == Decimal("1200")
+
+
+# --- per-item sections ------------------------------------------------------------------
+
+
+def test_each_item_keeps_its_own_section(org, owner, section):
+    binding = SectionFactory(organization=org, name="Binding")
+    inv = create(
+        org,
+        owner,
+        section,
+        items=[
+            ItemInput("Visiting card", Decimal("1"), Decimal("100"), section.id),
+            ItemInput("Spiral binding", Decimal("1"), Decimal("50"), binding.id),
+        ],
+    )
+    assert [i.section for i in inv.items.all()] == [section, binding]
+
+
+def test_item_with_inactive_section_is_rejected(org, owner, section):
+    old = SectionFactory(organization=org, is_active=False)
+    with pytest.raises(BusinessError) as e:
+        create(
+            org,
+            owner,
+            section,
+            items=[
+                ItemInput("Card", Decimal("1"), Decimal("1"), section.id),
+                ItemInput("Poster", Decimal("1"), Decimal("1"), old.id),
+            ],
+        )
+    assert e.value.field == "items"
+    assert not Invoice.objects.exists()
+
+
+# --- promised delivery and payment dates --------------------------------------------------
+
+
+def test_create_and_update_keep_promised_dates(org, owner, section):
+    memo_day = timezone.localdate()
+    deliver, pay_by = memo_day + datetime.timedelta(days=3), memo_day + datetime.timedelta(days=7)
+    inv = create(org, owner, section, delivery_date=deliver, payment_due_date=pay_by)
+    assert (inv.delivery_date, inv.payment_due_date) == (deliver, pay_by)
+
+    updated = services.update_invoice(
+        org,
+        owner,
+        inv.id,
+        items=[ItemInput("Card", Decimal("1"), Decimal("10"), section.id)],
+        discount=Decimal("0"),
+        date=inv.date,
+        note="",
+        delivery_date=None,
+        payment_due_date=pay_by,
+    )
+    assert (updated.delivery_date, updated.payment_due_date) == (None, pay_by)
+
+
+@pytest.mark.parametrize("field", ["delivery_date", "payment_due_date"])
+def test_promised_dates_cannot_be_before_memo_date(org, owner, section, field):
+    yesterday = timezone.localdate() - datetime.timedelta(days=1)
+    with pytest.raises(BusinessError) as e:
+        create(org, owner, section, **{field: yesterday})
+    assert e.value.field == field
+
+
+# --- order status -------------------------------------------------------------------------
+
+
+def test_new_memo_is_pending_and_status_moves_both_ways(org, owner, section):
+    inv = make_invoice(org, owner, section=section)
+    assert inv.order_status == OrderStatus.PENDING
+    for status in [OrderStatus.READY, OrderStatus.WORKING, OrderStatus.DELIVERED]:
+        assert services.set_order_status(org, owner, inv.id, status=status).order_status == status
+    inv.refresh_from_db()
+    assert inv.order_status == OrderStatus.DELIVERED
+
+
+def test_cancelled_memo_order_status_is_frozen(org, owner, section):
+    inv = make_invoice(org, owner, section=section)
+    services.cancel_invoice(org, owner, inv.id, reason="dup")
+    with pytest.raises(BusinessError):
+        services.set_order_status(org, owner, inv.id, status=OrderStatus.READY)
+
+
+def test_order_status_of_other_orgs_memo_is_not_found(org, other_org, owner, make_user):
+    stranger = make_user(organization=other_org)
+    foreign = make_invoice(other_org, stranger)
+    with pytest.raises(Invoice.DoesNotExist):
+        services.set_order_status(org, owner, foreign.id, status=OrderStatus.READY)
