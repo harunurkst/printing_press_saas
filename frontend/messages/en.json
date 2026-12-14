@@ -1,0 +1,668 @@
+{
+  "nav": {
+    "home": "Home",
+    "main": "Main navigation",
+    "menu": "Open menu",
+    "services": "Services",
+    "process": "How it works",
+    "about": "About",
+    "contact": "Contact",
+    "signIn": "Sign in",
+    "dashboard": "Dashboard",
+    "getQuote": "Get a quote"
+  },
+  "common": {
+    "loading": "Loading...",
+    "switchLanguage": "Switch language",
+    "loadFailed": "Couldn't load this data",
+    "retry": "Try again",
+    "pager": {
+      "status": "Page {page} of {pages} · {count} total",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "notFound": {
+      "title": "Page not found",
+      "description": "The link may be old or mistyped.",
+      "back": "Go to dashboard"
+    },
+    "errors": {
+      "network": "Cannot reach the server. Check your connection and try again.",
+      "timeout": "The server took too long to answer. Try again.",
+      "unknown": "Something went wrong. Try again; if it keeps happening, tell the owner."
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in",
+      "description": "Enter your username and password.",
+      "username": "Username",
+      "password": "Password",
+      "submit": "Sign in",
+      "submitting": "Signing in..."
+    },
+    "validation": {
+      "usernameRequired": "Enter your username",
+      "passwordRequired": "Enter your password"
+    },
+    "errors": {
+      "invalidCredentials": "Wrong username or password.",
+      "networkError": "Cannot reach the server. Check your connection and try again.",
+      "rateLimited": "Too many attempts. Please wait a moment and try again.",
+      "genericError": "Something went wrong. Please try again."
+    }
+  },
+  "footer": {
+    "tagline": "Quality printing for businesses and brands.",
+    "links": "Footer navigation",
+    "copyright": "© {year} {name}. All rights reserved."
+  },
+  "landing": {
+    "hero": {
+      "eyebrow": "Commercial printing",
+      "title": "Print that reflects the quality of your work.",
+      "subtitle": "From business cards to packaging, we turn your files into sharp, consistent, on-time print.",
+      "primaryCta": "Request a quote",
+      "secondaryCta": "Our services"
+    },
+    "services": {
+      "title": "What we print",
+      "subtitle": "A focused range of print services, done properly.",
+      "items": {
+        "offset": {
+          "title": "Offset printing",
+          "description": "High-volume runs with consistent colour and crisp detail."
+        },
+        "digital": {
+          "title": "Digital printing",
+          "description": "Short runs and fast turnaround, with variable data when you need it."
+        },
+        "largeFormat": {
+          "title": "Large format",
+          "description": "Banners, posters and signage in sizes that get noticed."
+        },
+        "packaging": {
+          "title": "Packaging",
+          "description": "Boxes, labels and sleeves made to fit your product."
+        },
+        "stationery": {
+          "title": "Business stationery",
+          "description": "Cards, letterheads and envelopes that represent your brand."
+        },
+        "binding": {
+          "title": "Binding & finishing",
+          "description": "Lamination, folding, stitching and trimming for a finished result."
+        }
+      }
+    },
+    "process": {
+      "title": "How it works",
+      "subtitle": "A simple process from artwork to delivery.",
+      "steps": {
+        "upload": {
+          "title": "Send your files",
+          "description": "Share your artwork and tell us the size, quantity and paper."
+        },
+        "proof": {
+          "title": "Approve the proof",
+          "description": "Review a proof and sign off before anything goes to press."
+        },
+        "print": {
+          "title": "We print",
+          "description": "Your job is printed and checked against the approved proof."
+        },
+        "deliver": {
+          "title": "Delivery",
+          "description": "Collect your order or have it delivered to you."
+        }
+      }
+    },
+    "why": {
+      "title": "Why work with us",
+      "points": {
+        "quality": {
+          "title": "Consistent quality",
+          "description": "Colour and registration are checked on every run."
+        },
+        "pricing": {
+          "title": "Clear pricing",
+          "description": "A straightforward quote before we start, with no surprises."
+        },
+        "turnaround": {
+          "title": "Dependable turnaround",
+          "description": "Realistic deadlines that we stick to."
+        }
+      }
+    },
+    "cta": {
+      "title": "Ready to start your next print job?",
+      "subtitle": "Tell us what you need and we will send you a quote.",
+      "button": "Request a quote"
+    }
+  },
+  "dashboard": {
+    "nav": {
+      "groups": {
+        "overview": "Overview",
+        "sales": "Sales",
+        "accounts": "Accounts",
+        "store": "Store",
+        "admin": "Admin"
+      },
+      "items": {
+        "dashboard": "Dashboard",
+        "newInvoice": "New memo",
+        "invoices": "Memos",
+        "customers": "Customers",
+        "expenses": "Expenses",
+        "incomes": "Other income",
+        "reports": "Income & expense",
+        "settings": "Settings",
+        "users": "Users",
+        "stock": "Stock",
+        "stockMovements": "Stock history"
+      }
+    },
+    "header": {
+      "toggleSidebar": "Toggle sidebar"
+    },
+    "user": {
+      "signOut": "Sign out"
+    },
+    "overview": {
+      "welcome": "Welcome, {name}",
+      "description": "Today's work at a glance.",
+      "today": "Today",
+      "thisMonth": "This month",
+      "sales": "Sales",
+      "collected": "Collected",
+      "expenses": "Expenses",
+      "netCash": "Net cash",
+      "profit": "Profit",
+      "outstandingDue": "Customers owe",
+      "recentMemos": "Recent memos",
+      "viewAll": "View all",
+      "newMemo": "New memo",
+      "dueMemos": "Memos with due",
+      "addExpense": "Expenses",
+      "addIncome": "Other income",
+      "reports": "Income & expense"
+    },
+    "roles": {
+      "owner": "Owner",
+      "manager": "Manager",
+      "accountant": "Accountant",
+      "storekeeper": "Storekeeper",
+      "staff": "Counter staff"
+    },
+    "forbidden": {
+      "title": "You don't have access to this page",
+      "description": "Your role doesn't allow this. Ask the owner if you need it.",
+      "back": "Back to dashboard"
+    }
+  },
+  "forms": {
+    "validation": {
+      "required": "Fill in this field",
+      "amount": "Enter an amount like 250 or 250.50",
+      "amountPositive": "Amount must be more than 0",
+      "amountAboveDue": "Amount can't be more than the due",
+      "quantity": "Enter a quantity more than 0 (up to 3 decimals)",
+      "mobile": "Mobile number must be 11 digits, like 01712345678",
+      "section": "Choose a section",
+      "category": "Choose a category",
+      "date": "Pick a date",
+      "items": "Add at least one item",
+      "discountTooHigh": "Discount can't be more than the subtotal",
+      "advanceTooHigh": "Advance can't be more than the total",
+      "passwordLength": "Password must be at least 8 characters",
+      "phoneLength": "Phone numbers can be at most 100 characters in total",
+      "gsm": "GSM must be a whole number like 80 or 300 (leave empty if not paper)",
+      "adjustReason": "Enter why the count changed, like \"damaged\" or \"recount\""
+    }
+  },
+  "invoicing": {
+    "paymentStatus": {
+      "paid": "Paid",
+      "partial": "Partly paid",
+      "unpaid": "Unpaid",
+      "cancelled": "Cancelled"
+    },
+    "paymentMethod": {
+      "cash": "Cash",
+      "bkash": "bKash",
+      "nagad": "Nagad",
+      "bank": "Bank"
+    },
+    "list": {
+      "title": "Memos",
+      "description": "Find a memo to take payment, print or check.",
+      "new": "New memo",
+      "searchPlaceholder": "Memo no., mobile or customer name",
+      "status": "Status",
+      "allStatuses": "All",
+      "active": "Active",
+      "cancelled": "Cancelled",
+      "section": "Section",
+      "allSections": "All sections",
+      "from": "From",
+      "to": "To",
+      "dueOnly": "Due only",
+      "clear": "Clear filters",
+      "empty": "No memos yet",
+      "noMatches": "No memos found",
+      "memo": "Memo",
+      "date": "Date",
+      "customer": "Customer",
+      "total": "Total",
+      "paid": "Paid",
+      "due": "Due",
+      "searchLabel": "Search memos",
+      "searchHint": "Press / or F3 from any page to search · ↓ ↑ to move · Enter to open · Esc to clear",
+      "searching": "Searching",
+      "clearSearch": "Clear search",
+      "today": "Today",
+      "moreFilters": "More filters",
+      "count": "{count, plural, =0 {No memos} one {{count} memo} other {{count} memos}}",
+      "actions": "Actions",
+      "pay": "Pay",
+      "payOne": "Take payment for memo #{memo}",
+      "printOne": "Print memo #{memo}",
+      "noMatchesHint": "Check the spelling, or try the memo number or part of the mobile number.",
+      "noMemosForMobile": "No memos for {mobile} yet",
+      "noMemosForMobileHint": "This number hasn't had a memo. Start one now; the mobile is filled in for you.",
+      "newMemoForMobile": "New memo for this number",
+      "headerSearchPlaceholder": "Find memo: no., mobile, name"
+    },
+    "form": {
+      "newTitle": "New memo",
+      "newDescription": "Start with the customer's mobile number.",
+      "editTitle": "Edit memo #{memo}",
+      "cannotEditCancelled": "A cancelled memo can't be edited",
+      "details": "Work",
+      "section": "Section",
+      "sectionPlaceholder": "Choose a section",
+      "date": "Date",
+      "note": "Note",
+      "notePlaceholder": "Delivery date, paper, special instructions…",
+      "save": "Save",
+      "saveAndPrint": "Save & print",
+      "cancel": "Cancel",
+      "saved": "Memo #{memo} saved",
+      "updated": "Memo #{memo} updated",
+      "keyboardHint": "Enter: next field · Enter in price: new row · Ctrl+Enter: save",
+      "customer": {
+        "title": "Customer",
+        "mobile": "Mobile",
+        "name": "Name",
+        "address": "Address",
+        "existing": "Existing customer",
+        "new": "New customer",
+        "previousDue": "Previous due:"
+      },
+      "items": {
+        "description": "Description",
+        "descriptionPlaceholder": "e.g. Visiting card, 300gsm",
+        "quantity": "Qty",
+        "unitPrice": "Rate",
+        "lineTotal": "Amount",
+        "remove": "Remove",
+        "descriptionOf": "Description, row {n}",
+        "quantityOf": "Quantity, row {n}",
+        "unitPriceOf": "Rate, row {n}",
+        "removeRow": "Remove row {n}",
+        "add": "Add row",
+        "gsm": "GSM",
+        "gsmOf": "GSM, row {n}"
+      },
+      "totals": {
+        "subtotal": "Subtotal",
+        "discount": "Discount",
+        "total": "Total",
+        "advance": "Advance paid",
+        "method": "Paid by",
+        "due": "Due",
+        "alreadyPaid": "Already paid"
+      }
+    },
+    "detail": {
+      "title": "Memo #{memo}",
+      "notFound": "Memo not found",
+      "takePayment": "Take payment",
+      "print": "Print",
+      "edit": "Edit",
+      "cancel": "Cancel memo",
+      "cancelledTitle": "This memo is cancelled",
+      "cancelledBy": "Cancelled by {user} on {when}. Reason:",
+      "customer": "Customer",
+      "mobile": "Mobile",
+      "section": "Section",
+      "createdBy": "Created by",
+      "address": "Address",
+      "note": "Note",
+      "item": "Item",
+      "quantity": "Qty",
+      "unitPrice": "Rate",
+      "amount": "Amount",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "total": "Total",
+      "paid": "Paid",
+      "due": "Due",
+      "payments": "Payments",
+      "noPayments": "No payments yet",
+      "refund": "Refund",
+      "gsm": "GSM"
+    },
+    "payment": {
+      "title": "Payment for memo #{memo}",
+      "due": "Due now:",
+      "amount": "Amount",
+      "method": "Paid by",
+      "note": "Note (optional)",
+      "cancel": "Cancel",
+      "submit": "Save payment",
+      "success": "Payment saved for memo #{memo}"
+    },
+    "cancel": {
+      "title": "Cancel memo #{memo}?",
+      "description": "{customer}'s memo will be cancelled and can't be changed after this.",
+      "refund": "A refund will be recorded for",
+      "reason": "Reason",
+      "refundMethod": "Refund paid by",
+      "keep": "Keep memo",
+      "confirm": "Cancel memo",
+      "success": "Memo #{memo} cancelled"
+    },
+    "customers": {
+      "title": "Customers",
+      "description": "Everyone who has had a memo.",
+      "search": "Search name or mobile",
+      "empty": "No customers found",
+      "notFound": "Customer not found",
+      "name": "Name",
+      "mobile": "Mobile",
+      "address": "Address",
+      "since": "Since",
+      "totalDue": "Total due",
+      "memos": "Memos",
+      "edit": "Edit customer",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Customer saved"
+    },
+    "print": {
+      "back": "Back",
+      "print": "Print",
+      "cashMemo": "Cash memo",
+      "memoNo": "Memo no.",
+      "date": "Date:",
+      "phone": "Phone: {phone}",
+      "customer": "Name:",
+      "mobile": "Mobile:",
+      "address": "Address:",
+      "section": "Section:",
+      "description": "Description",
+      "quantity": "Qty",
+      "rate": "Rate",
+      "amount": "Amount",
+      "note": "Note:",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "total": "Total",
+      "paid": "Paid",
+      "due": "Due",
+      "cancelled": "Cancelled",
+      "customerSignature": "Customer's signature",
+      "authorizedSignature": "Authorized signature",
+      "thanks": "Thank you for your business.",
+      "gsm": "GSM"
+    }
+  },
+  "finance": {
+    "expense": {
+      "title": "Expenses",
+      "description": "Money paid out: paper, salary, rent, bills…",
+      "add": "Add expense",
+      "empty": "No expenses in this view",
+      "saved": "Expense saved"
+    },
+    "income": {
+      "title": "Other income",
+      "description": "Money in that isn't from a memo, like scrap sales.",
+      "add": "Add income",
+      "empty": "No other income in this view",
+      "saved": "Income saved"
+    },
+    "entry": {
+      "category": "Category",
+      "categoryPlaceholder": "Choose a category",
+      "allCategories": "All categories",
+      "amount": "Amount",
+      "method": "Paid by",
+      "date": "Date",
+      "note": "Note (optional)",
+      "from": "From",
+      "to": "To",
+      "showVoided": "Show voided",
+      "voided": "Voided",
+      "voidReason": "Voided",
+      "recordedBy": "Recorded by",
+      "actions": "Actions",
+      "voidOne": "Void {category} entry",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "void": {
+      "title": "Void this entry?",
+      "description": "It stays in the list as voided and no longer counts in any total. To correct it, void it and add it again.",
+      "reason": "Reason",
+      "keep": "Keep entry",
+      "confirm": "Void entry",
+      "success": "Entry voided"
+    },
+    "reports": {
+      "title": "Income & expense",
+      "description": "How the business did in the chosen period.",
+      "from": "From",
+      "to": "To",
+      "previousMonth": "Previous month",
+      "thisMonth": "This month",
+      "nextMonth": "Next month",
+      "invalidRange": "Choose a start date before the end date.",
+      "profit": "Profit",
+      "profitHint": "Sales + other income − expenses",
+      "netCash": "Net cash",
+      "netCashHint": "Collected + other income − expenses",
+      "sales": "Sales",
+      "salesHint": "Memos issued (cancelled excluded)",
+      "expenses": "Expenses",
+      "expensesHint": "All expenses recorded",
+      "collected": "Collected",
+      "collectedHint": "Payments received minus refunds",
+      "otherIncome": "Other income",
+      "otherIncomeHint": "Income not from memos",
+      "outstandingDue": "Customers owe",
+      "outstandingDueHint": "All unpaid memos, as of now",
+      "collectedByMethod": "Collected by method",
+      "collectedByMethodHint": "Use this to check the cash drawer and accounts.",
+      "expensesByCategory": "Expenses by category",
+      "otherIncomeByCategory": "Other income by category",
+      "nothing": "Nothing in this period",
+      "total": "Total",
+      "daily": "Day by day",
+      "date": "Date"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Lists used on memos and in the accounts, and the press details printed on memos.",
+    "sections": {
+      "title": "Sections",
+      "description": "Your press's departments, chosen on each memo."
+    },
+    "expenseCategories": {
+      "title": "Expense categories",
+      "description": "How expenses are grouped in reports."
+    },
+    "incomeCategories": {
+      "title": "Other income categories",
+      "description": "How other income is grouped in reports."
+    },
+    "list": {
+      "newName": "New name",
+      "add": "Add",
+      "empty": "Nothing here yet",
+      "inactive": "Inactive",
+      "renameOf": "Rename {name}",
+      "saveName": "Save name",
+      "cancel": "Cancel",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "saved": "Saved"
+    },
+    "press": {
+      "title": "Press details",
+      "description": "Printed at the top of every memo.",
+      "name": "Press name",
+      "phone": "Phone numbers",
+      "address": "Address",
+      "addressHint": "Each line prints on its own line.",
+      "save": "Save",
+      "undo": "Undo changes",
+      "saved": "Press details saved; new prints use them"
+    }
+  },
+  "users": {
+    "title": "Users",
+    "description": "Who can sign in, and what their role lets them do.",
+    "new": "Add user",
+    "newTitle": "Add user",
+    "editTitle": "Edit {username}",
+    "dialogHint": "The role decides which screens and actions this person gets.",
+    "username": "Username",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "name": "Name",
+    "role": "Role",
+    "status": "Status",
+    "actions": "Actions",
+    "password": "Password",
+    "newPassword": "New password",
+    "passwordKeep": "Leave empty to keep the current password.",
+    "active": "Active",
+    "inactive": "Inactive",
+    "you": "You",
+    "empty": "No users",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "activated": "{username} can sign in again",
+    "deactivated": "{username} can no longer sign in",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "User saved"
+  },
+  "stock": {
+    "units": {
+      "sheet": "sheet",
+      "ream": "ream",
+      "kg": "kg",
+      "litre": "litre",
+      "piece": "piece"
+    },
+    "types": {
+      "in": "Stock in",
+      "out": "Stock out",
+      "adjust": "Adjustment"
+    },
+    "list": {
+      "title": "Stock",
+      "description": "Paper, ink, plates and other materials on hand.",
+      "add": "Add item",
+      "history": "Stock history",
+      "search": "Search items",
+      "lowOnly": "Low stock only",
+      "showInactive": "Show inactive",
+      "empty": "No items in this view",
+      "emptyHint": "Add an item, then record stock in when it arrives.",
+      "name": "Item",
+      "onHand": "On hand",
+      "reorderLevel": "Reorder at",
+      "actions": "Actions",
+      "inactive": "Inactive",
+      "low": "Low",
+      "stockIn": "In",
+      "stockOut": "Out",
+      "adjust": "Adjust to counted stock",
+      "edit": "Edit item",
+      "stockInOf": "Stock in {item}",
+      "stockOutOf": "Stock out {item}",
+      "adjustOf": "Adjust {item}",
+      "editOf": "Edit {item}",
+      "historyOf": "History of {item}"
+    },
+    "item": {
+      "addTitle": "Add stock item",
+      "editTitle": "Edit stock item",
+      "dialogDescription": "Stock on hand is counted from stock in and stock out, so it isn't typed here.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Offset paper 80gsm",
+      "unit": "Unit",
+      "unitFixed": "The unit can't change once the item exists.",
+      "reorderLevel": "Reorder level",
+      "reorderHint": "The item shows as low when stock on hand is at or below this level.",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive (hidden, no stock moves)",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Item saved"
+    },
+    "move": {
+      "onHand": "On hand now: {quantity} {unit}",
+      "unitCost": "Cost per {unit} (optional)",
+      "date": "Date",
+      "cancel": "Cancel",
+      "expenseHint": "To count the purchase in accounts, also add it as an expense (Paper & stock purchase).",
+      "in": {
+        "title": "Stock in: {item}",
+        "quantity": "Quantity received ({unit})",
+        "note": "Supplier / note (optional)",
+        "submit": "Add to stock",
+        "saved": "Stock added to {item}"
+      },
+      "out": {
+        "title": "Stock out: {item}",
+        "quantity": "Quantity used ({unit})",
+        "note": "Used for / note (optional)",
+        "submit": "Take out of stock",
+        "saved": "Stock taken from {item}"
+      },
+      "adjust": {
+        "title": "Adjust: {item}",
+        "quantity": "Counted stock ({unit})",
+        "note": "Reason",
+        "submit": "Save count",
+        "saved": "Stock of {item} adjusted"
+      }
+    },
+    "history": {
+      "title": "Stock history",
+      "titleFor": "Stock history: {item}",
+      "description": "Every stock in, stock out and adjustment. Entries can't be changed; correct a mistake with an adjustment.",
+      "back": "Back to stock",
+      "clearItem": "Show all items",
+      "type": "Type",
+      "allTypes": "All types",
+      "from": "From",
+      "to": "To",
+      "empty": "No stock movements in this view",
+      "date": "Date",
+      "item": "Item",
+      "quantity": "Quantity",
+      "unitCost": "Unit cost",
+      "note": "Note",
+      "recordedBy": "Recorded by"
+    }
+  }
+}

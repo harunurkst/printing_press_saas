@@ -1,0 +1,91 @@
+import { axios } from "@/lib/http";
+import { cleanParams } from "@/lib/http/params";
+import type { Paginated } from "@/types/api";
+
+import type {
+  Customer,
+  CustomerDetail,
+  InvoiceCreateInput,
+  InvoiceDetail,
+  InvoiceFilters,
+  InvoiceListItem,
+  InvoiceUpdateInput,
+  PaymentMethod,
+  Section,
+} from "../types";
+
+// --- invoices ---------------------------------------------------------------------------------
+
+export function listInvoices(filters: InvoiceFilters): Promise<Paginated<InvoiceListItem>> {
+  return axios.get("/invoices/", { params: cleanParams(filters) });
+}
+
+export function getInvoice(id: number): Promise<InvoiceDetail> {
+  return axios.get(`/invoices/${id}/`);
+}
+
+export function createInvoice(input: InvoiceCreateInput): Promise<InvoiceDetail> {
+  return axios.post("/invoices/", input);
+}
+
+export function updateInvoice(id: number, input: InvoiceUpdateInput): Promise<InvoiceDetail> {
+  return axios.put(`/invoices/${id}/`, input);
+}
+
+export function addPayment(
+  id: number,
+  input: { amount: string; method: PaymentMethod; note: string },
+): Promise<InvoiceDetail> {
+  return axios.post(`/invoices/${id}/payments/`, input);
+}
+
+export function cancelInvoice(
+  id: number,
+  input: { reason: string; refund_method: PaymentMethod },
+): Promise<InvoiceDetail> {
+  return axios.post(`/invoices/${id}/cancel/`, input);
+}
+
+// --- customers --------------------------------------------------------------------------------
+
+/** Exact lookup by mobile (the API normalizes +880/dashes). Null when not found. */
+export async function findCustomerByMobile(mobile: string): Promise<Customer | null> {
+  const page = await axios.get<Paginated<Customer>, Paginated<Customer>>("/customers/", {
+    params: { mobile },
+  });
+  return page.results[0] ?? null;
+}
+
+export function listCustomers(params: {
+  page?: number;
+  search?: string;
+}): Promise<Paginated<Customer>> {
+  return axios.get("/customers/", { params: cleanParams(params) });
+}
+
+export function getCustomer(id: number): Promise<CustomerDetail> {
+  return axios.get(`/customers/${id}/`);
+}
+
+export function updateCustomer(
+  id: number,
+  input: Pick<Customer, "mobile" | "name" | "address">,
+): Promise<Customer> {
+  return axios.patch(`/customers/${id}/`, input);
+}
+
+// --- sections ---------------------------------------------------------------------------------
+
+export async function listSections(): Promise<Section[]> {
+  // A press has a handful of sections; one page (50) is always enough.
+  const page = await axios.get<Paginated<Section>, Paginated<Section>>("/sections/");
+  return page.results;
+}
+
+export function createSection(input: { name: string }): Promise<Section> {
+  return axios.post("/sections/", input);
+}
+
+export function updateSection(id: number, input: Partial<Omit<Section, "id">>): Promise<Section> {
+  return axios.patch(`/sections/${id}/`, input);
+}

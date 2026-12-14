@@ -1,0 +1,204 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2, Printer, Save } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useEffect, useRef } from "react";
+import { Controller, FormProvider, useForm } from "react-hook-form";
+import { toast } from "sonner";
+
+import FieldErrorText from "@/components/forms/FieldErrorText";
+import FormAlert from "@/components/forms/FormAlert";
+import { enterToNextField } from "@/components/forms/useEnterToNextField";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { useRouter } from "@/i18n/navigation";
+import { todayInDhaka } from "@/lib/dates";
+import { useServerErrors } from "@/hooks/useServerErrors";
+import { invoiceHref, invoicePrintHref } from "@/features/invoicing/links";
+
+import { useCreateInvoice, useSections, useUpdateInvoice } from "../hooks/queries";
+import {
+  EMPTY_ITEM,
+  INVOICE_FORM_FIELDS,
+  INVOICE_SERVER_FIELDS,
+  fromInvoice,
+  invoiceFormSchema,
+  toCreateInput,
+  toUpdateInput,
+  type InvoiceFormValues,
+} from "../schemas/invoiceForm";
+import type { InvoiceDetail } from "../types";
+
+import CustomerFields from "./CustomerFields";
+import InvoiceItemsEditor from "./InvoiceItemsEditor";
+import InvoiceTotalsPanel from "./InvoiceTotalsPanel";
+import SectionSelect from "./SectionSelect";
+
+type Props = {
+  invoice?: InvoiceDetail;
+  /** New memo only: mobile carried over from a search that found no memos. */
+  initialMobile?: string;
+};
+
+function emptyValues(mobile = ""): InvoiceFormValues {
+  return {
+    mobile,
+    name: "",
+    address: "",
+    section: "",
+    date: todayInDhaka(),
+    items: [EMPTY_ITEM],
+    discount: "",
+    advance: "",
+    advanceMethod: "cash",
+    note: "",
+  };
+}
+
+/** New memo (no `invoice`) or edit an existing one. One screen, keyboard-first. */
+export default function InvoiceForm({ invoice, initialMobile }: Props) {
+  const t = useTranslations("invoicing.form");
+  const router = useRouter();
+  const isEdit = invoice !== undefined;
+  const sections = useSections();
+  const create = useCreateInvoice();
+  const update = useUpdateInvoice(invoice?.id ?? 0);
+  const printAfterSave = useRef(false);
+
+  const form = useForm<InvoiceFormValues>({
+    resolver: zodResolver(invoiceFormSchema),
+    defaultValues: invoice ? fromInvoice(invoice) : emptyValues(initialMobile),
+    mode: "onTouched",
+  });
+  const { control, register, handleSubmit, setError, getValues, setValue, formState } = form;
+  const serverErrors = useServerErrors(setError, INVOICE_FORM_FIELDS, INVOICE_SERVER_FIELDS);
+
+  const activeSections = (sections.data ?? []).filter(
+    (s) => s.is_active || String(s.id) === getValues("section"),
+  );
+
+  useEffect(() => {
+    // Preselect the first section so the common case needs no extra keystrokes.
+    const first = sections.data?.find((s) => s.is_active);
+    if (!getValues("section") && first) setValue("section", String(first.id));
+  }, [sections.data, getValues, setValue]);
+
+  async function onSubmit(values: InvoiceFormValues) {
+    serverErrors.clear();
+    try {
+      const saved = isEdit
+        ? await update.mutateAsync(toUpdateInput(values))
+        : await create.mutateAsync(toCreateInput(values));
+      toast.success(t(isEdit ? "updated" : "saved", { memo: saved.memo_no }));
+      router.push(printAfterSave.current ? invoicePrintHref(saved.id) : invoiceHref(saved.id));
+    } catch (error) {
+      serverErrors.show(error);
+    } finally {
+      printAfterSave.current = false;
+    }
+  }
+
+  const saving = formState.isSubmitting;
+
+  return (
+    <FormProvider {...form}>
+      <form
+        onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+        onKeyDown={enterToNextField}
+        noValidate
+        className="space-y-4"
+      >
+        <FormAlert messages={serverErrors.messages} />
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t("customer.title")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isEdit ? (
+              <p className="text-sm">
+                <span className="font-medium">{invoice.customer.name}</span>
+                <span className="text-muted-foreground"> · {invoice.customer.mobile}</span>
+                {invoice.customer.address && (
+                  <span className="text-muted-foreground"> · {invoice.customer.address}</span>
+                )}
+              </p>
+            ) : (
+              <CustomerFields />
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t("details")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:max-w-xl">
+              <Field data-invalid={!!formState.errors.section}>
+                <FieldLabel htmlFor="section">{t("section")}</FieldLabel>
+                <Controller
+                  control={control}
+                  name="section"
+                  render={({ field, fieldState }) => (
+                    <SectionSelect
+                      id="section"
+                      sections={activeSections}
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder={t("sectionPlaceholder")}
+                      invalid={fieldState.invalid}
+                    />
+                  )}
+                />
+                <FieldErrorText message={formState.errors.section?.message} />
+              </Field>
+              <Field data-invalid={!!formState.errors.date}>
+                <FieldLabel htmlFor="date">{t("date")}</FieldLabel>
+                <Input id="date" type="date" max={todayInDhaka()} {...register("date")} />
+                <FieldErrorText message={formState.errors.date?.message} />
+              </Field>
+            </div>
+            <InvoiceItemsEditor />
+          </CardContent>
+        </Card>
+
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <Field>
+            <FieldLabel htmlFor="note">{t("note")}</FieldLabel>
+            <Textarea id="note" rows={4} {...register("note")} placeholder={t("notePlaceholder")} />
+          </Field>
+          <InvoiceTotalsPanel showAdvance={!isEdit} paid={invoice?.paid} />
+        </div>
+
+        <div className="bg-background/95 sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
+          <p className="text-muted-foreground hidden text-xs sm:block">{t("keyboardHint")}</p>
+          <div className="ml-auto flex gap-2">
+            <Button type="button" variant="ghost" onClick={() => router.back()} disabled={saving}>
+              {t("cancel")}
+            </Button>
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={saving}
+              onClick={() => {
+                printAfterSave.current = true;
+              }}
+            >
+              <Printer />
+              {t("saveAndPrint")}
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? <Loader2 className="animate-spin" /> : <Save />}
+              {t("save")}
+            </Button>
+          </div>
+        </div>
+      </form>
+    </FormProvider>
+  );
+}

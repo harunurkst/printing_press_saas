@@ -1,0 +1,127 @@
+from django.contrib.auth import authenticate, login, logout
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
+from rest_framework import mixins, status, viewsets
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
+
+from core.models import Organization, User
+from core.permissions import ActionPermission, IsTenantUser, has_perm, is_tenant_user
+from core.serializers import (
+    LoginSerializer,
+    MeSerializer,
+    OrganizationSerializer,
+    UserSerializer,
+)
+
+
+class TenantViewSet(viewsets.GenericViewSet):
+    """Base for every tenant API view: scopes queries to the user's organization.
+
+    Subclasses declare `required_permissions = {"list": "invoice.view", ...}`.
+    Any action not listed is denied.
+
+    List TenantViewSet FIRST in the bases (`class X(TenantViewSet, mixins.CreateModelMixin)`),
+    otherwise DRF's mixins override perform_create and the organization isn't set.
+    """
+
+    permission_classes = [ActionPermission]
+    required_permissions: dict[str, str] = {}
+
+    @property
+    def org(self) -> Organization:
+        user = self.request.user
+        # ActionPermission already guarantees this; re-check rather than trust it blindly.
+        if not isinstance(user, User) or user.organization is None:
+            raise PermissionDenied
+        return user.organization
+
+    def get_queryset(self):
+        return super().get_queryset().filter(organization=self.org)
+
+    def perform_create(self, serializer):
+        serializer.save(organization=self.org, created_by=self.request.user)
+
+
+@method_decorator(ensure_csrf_cookie, name="get")
+class CsrfView(APIView):
+    """GET once before login so the SPA has a csrftoken cookie to echo in X-CSRFToken."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@method_decorator(csrf_protect, name="post")
+class LoginView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
+
+    def post(self, request):
+        serializer = LoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = authenticate(request, **serializer.validated_data)
+        if user is None or not is_tenant_user(user):
+            return Response(
+                {"detail": "Invalid username or password."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        login(request, user)  # rotates the session key
+        return Response(MeSerializer(user).data)
+
+
+class LogoutView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        logout(request)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MeView(APIView):
+    permission_classes = [IsTenantUser]
+
+    def get(self, request):
+        return Response(MeSerializer(request.user).data)
+
+
+class OrganizationView(APIView):
+    """PATCH the signed-in user's own press: the name, address and phone printed on memos.
+
+    There is no id in the URL or body, so a user can only ever reach their own organization.
+    Reading needs no endpoint: the details already come with /auth/me/.
+    """
+
+    permission_classes = [IsTenantUser]
+
+    def patch(self, request):
+        if not has_perm(request.user, "settings.manage"):
+            raise PermissionDenied
+        serializer = OrganizationSerializer(
+            request.user.organization, data=request.data, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+
+class UserViewSet(
+    TenantViewSet,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
+):
+    queryset = User.objects.order_by("username")
+    serializer_class = UserSerializer
+    required_permissions = {
+        action: "users.manage"
+        for action in ("list", "retrieve", "create", "update", "partial_update")
+    }
+
+    def perform_create(self, serializer):
+        serializer.save(organization=self.org)

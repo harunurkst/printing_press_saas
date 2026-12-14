@@ -1,0 +1,131 @@
+from rest_framework import mixins, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from core.views import TenantViewSet
+from invoicing import services
+from invoicing.filters import CustomerFilter, InvoiceFilter
+from invoicing.models import Customer, Invoice, Section
+from invoicing.serializers import (
+    CancelSerializer,
+    CustomerDetailSerializer,
+    CustomerSerializer,
+    InvoiceCreateSerializer,
+    InvoiceDetailSerializer,
+    InvoiceListSerializer,
+    InvoiceUpdateSerializer,
+    PaymentCreateSerializer,
+    SectionSerializer,
+)
+
+
+class SectionViewSet(
+    TenantViewSet,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
+):
+    queryset = Section.objects.all()
+    serializer_class = SectionSerializer
+    filterset_fields = ["is_active"]
+    required_permissions = {
+        "list": "invoice.view",
+        "retrieve": "invoice.view",
+        "create": "settings.manage",
+        "update": "settings.manage",
+        "partial_update": "settings.manage",
+    }
+
+
+class CustomerViewSet(
+    TenantViewSet,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
+):
+    queryset = Customer.objects.all()
+    serializer_class = CustomerSerializer
+    filterset_class = CustomerFilter
+    required_permissions = {
+        "list": "customer.view",
+        "retrieve": "customer.view",
+        "create": "customer.edit",
+        "update": "customer.edit",
+        "partial_update": "customer.edit",
+        "invoices": "invoice.view",
+    }
+
+    def retrieve(self, request, *args, **kwargs):
+        customer = self.get_object()
+        customer.total_due = services.customer_due(customer)
+        return Response(CustomerDetailSerializer(customer, context={"request": request}).data)
+
+    @action(detail=True)
+    def invoices(self, request, pk=None):
+        customer = self.get_object()
+        qs = (
+            Invoice.objects.with_balance()
+            .filter(organization=self.org, customer=customer)
+            .select_related("section")
+        )
+        page = self.paginate_queryset(qs)
+        return self.get_paginated_response(InvoiceListSerializer(page, many=True).data)
+
+
+class InvoiceViewSet(TenantViewSet, mixins.ListModelMixin, mixins.RetrieveModelMixin):
+    filterset_class = InvoiceFilter
+    required_permissions = {
+        "list": "invoice.view",
+        "retrieve": "invoice.view",
+        "create": "invoice.create",
+        "update": "invoice.edit",
+        "payments": "invoice.pay",
+        "cancel": "invoice.cancel",
+    }
+
+    def get_queryset(self):
+        qs = Invoice.objects.with_balance().filter(organization=self.org)
+        if self.action == "list":
+            return qs.select_related("section")
+        return qs.select_related("section", "created_by", "cancelled_by").prefetch_related(
+            "items", "payments__created_by"
+        )
+
+    def get_serializer_class(self):
+        return InvoiceListSerializer if self.action == "list" else InvoiceDetailSerializer
+
+    def _detail(self, invoice_id: int, status_code=status.HTTP_200_OK) -> Response:
+        invoice = self.get_queryset().get(pk=invoice_id)
+        return Response(InvoiceDetailSerializer(invoice).data, status=status_code)
+
+    def _valid(self, serializer_class):
+        serializer = serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        return serializer
+
+    def create(self, request):
+        data = self._valid(InvoiceCreateSerializer)
+        invoice = services.create_invoice(self.org, request.user, **data.service_kwargs())
+        return self._detail(invoice.pk, status.HTTP_201_CREATED)
+
+    def update(self, request, pk=None):
+        invoice = self.get_object()  # 404 for other tenants before any work
+        data = self._valid(InvoiceUpdateSerializer)
+        services.update_invoice(self.org, request.user, invoice.pk, **data.service_kwargs())
+        return self._detail(invoice.pk)
+
+    @action(detail=True, methods=["post"])
+    def payments(self, request, pk=None):
+        invoice = self.get_object()
+        data = self._valid(PaymentCreateSerializer).validated_data
+        services.add_payment(self.org, request.user, invoice.pk, **data)
+        return self._detail(invoice.pk, status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        invoice = self.get_object()
+        data = self._valid(CancelSerializer).validated_data
+        services.cancel_invoice(self.org, request.user, invoice.pk, **data)
+        return self._detail(invoice.pk)

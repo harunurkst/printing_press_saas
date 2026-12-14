@@ -1,0 +1,237 @@
+# Plan — Al Karim Printing Press Management (SaaS)
+
+Status: **Phases 0–3 done, backend and frontend (core, invoicing, finance, inventory). Next: Phase 4 attendance.** Coding rules: `docs/CODING_STANDARDS.md`.
+
+## 1. Goal and scope
+
+A multi-tenant web app that lets a printing press run its counter and back office:
+
+| Module | v1 scope |
+|---|---|
+| Invoice (memo) | Create memo for a customer found by mobile, line items, discount, partial payments, due tracking, print |
+| Stock | Items (paper, ink, plates…), stock in / out / adjust, on-hand, low-stock list |
+| Finance (basic accounting) | Expenses and other income by category, void with reason, income vs expense report (sales, collections, expenses, profit, net cash, due) |
+| Attendance | Employees, daily attendance sheet, monthly summary |
+| Role-based access | Fixed roles per organization, permissions enforced by the API |
+
+Out of v1 (later, only if asked): double-entry accounting (journals, chart of accounts, balance
+sheet), daily cash book / drawer closing, payroll, SMS, online payment,
+self-service signup and billing plans, mobile app.
+
+## 2. Architecture
+
+```
+Browser (React SPA)  ──HTTPS, session cookie + CSRF──►  Django + DRF  ──►  PostgreSQL
+```
+
+- **Modular monolith**: one Django project, one app per module. No microservices, no Celery
+  in v1 (nothing needs background work yet).
+- **Multi-tenancy: shared database, shared schema, `organization_id` on every business row.**
+  The tenant comes from the logged-in user (`user.organization`), not from a subdomain. This is
+  the simplest SaaS model that stays safe, and it can grow to subdomains later without data changes.
+- **Layers**: `views` (HTTP) → `services` (business rules, transactions) → `models` (data +
+  DB constraints). Reads may query models directly.
+- Platform admin (you) creates organizations and their owner users in Django admin for v1.
+
+### Stack
+
+| Layer | Choice |
+|---|---|
+| Backend | Python 3.13, Django 5.2, Django REST Framework |
+| DB | PostgreSQL 16 (Docker in dev) |
+| Frontend | Next.js 16 static export (`out/`, served by nginx) + React 19 + TypeScript, TanStack Query, react-hook-form + zod, Tailwind + shadcn/ui, next-intl (English + Bangla) |
+| Tests | pytest, pytest-django, factory_boy · vitest, React Testing Library |
+| Quality | ruff (lint + format), mypy on services · eslint, prettier, tsc |
+| Deploy | Docker image (gunicorn) + nginx serving the built SPA. Later phase. |
+
+### Repository layout
+
+```
+al_karim_soft/
+  CLAUDE.md
+  docker-compose.yml          # postgres for dev
+  docs/PLAN.md, docs/CODING_STANDARDS.md
+  backend/
+    config/settings/{base,dev,test,prod}.py
+    core/        # Organization, User, roles/permissions, TenantModel, TenantViewSet, BusinessError
+    invoicing/   # Section, Customer, Invoice, InvoiceItem, Payment
+    inventory/   # StockItem, StockMovement
+    finance/     # Category, Entry (expense / other income), income-vs-expense reports
+    attendance/  # Employee, Attendance
+  frontend/
+    app/[locale]/   src/features/<module>/{components,hooks,services}/   src/components/ui/
+```
+
+## 3. Core: tenancy, users, roles
+
+**Models**
+- `Organization`: name, address, phone, logo (for memo header), is_active.
+- `User` (custom, from day one): username/mobile login, name, `organization` FK, `role`, is_active.
+  One user belongs to one organization (simple; revisit only if a person must work for two presses).
+- `TenantModel` (abstract): `organization` FK, `created_at`, `updated_at`, `created_by`.
+
+**Roles (fixed in code for v1)**
+
+| Permission | Owner | Manager | Accountant | Storekeeper | Staff |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Manage users & roles | ✓ | | | | |
+| Settings (sections, categories) | ✓ | ✓ | | | |
+| Invoice: view / create / edit | ✓ | ✓ | ✓ | | view, create |
+| Invoice: take payment | ✓ | ✓ | ✓ | | |
+| Invoice: cancel | ✓ | ✓ | | | |
+| Stock: view | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Stock: in / out / adjust | ✓ | ✓ | | ✓ | |
+| Expense & other income: view / record | ✓ | ✓ | ✓ | | |
+| Expense & other income: void | ✓ | ✓ | | | |
+| Attendance: mark | ✓ | ✓ | | | |
+| Reports & dashboard | ✓ | ✓ | ✓ | | |
+
+Stored as `ROLE_PERMISSIONS` in `core/permissions.py`; checked by `ActionPermission` via each viewset's `required_permissions`.
+Custom per-tenant roles are a later feature only if a press actually needs them.
+
+## 4. Invoice (memo) — v1 detail
+
+**Models**
+- `Section`: name (the department, e.g. Offset, Digital, Binding — §9). Unique per org.
+- `Customer`: `mobile` (**unique per org, main identifier**), name, address.
+- `Invoice`: `memo_no` (int, unique per org), `date`, `customer` FK, **snapshot** of
+  customer name/mobile/address at time of memo, `section` FK, `discount`, `status`
+  (`active` / `cancelled`), cancel_reason, note.
+- `InvoiceItem`: invoice FK, description, quantity, unit_price, line_total.
+- `Payment`: invoice FK, `kind` (payment / refund), amount (> 0), paid_at, method
+  (cash / bKash / Nagad / bank), received_by, note.
+- Memo numbering: no extra table. `create_invoice` locks the Organization row
+  (`FOR NO KEY UPDATE`) and takes `max(memo_no) + 1`; a unique (organization, memo_no)
+  constraint is the backstop. Invoices are never deleted, so numbers are never reused.
+
+**Rules (all in `invoicing/services.py`, test-first)**
+1. Memo number is assigned by the server: next number for that organization, no gaps from
+   concurrent requests, never reused, never sent by the client.
+2. Customer lookup by mobile: the counter types the mobile; if found, name and address fill in;
+   if not, the customer is created with the invoice in the same transaction.
+3. The invoice copies name/address at creation, so old memos still print correctly after a
+   customer changes address.
+4. `subtotal = Σ line_total`, `total = subtotal − discount`, `0 ≤ discount ≤ subtotal`.
+5. `paid = Σ payments − Σ refunds`, `due = total − paid`. Derived, never stored. Payment status shown as
+   **Unpaid / Partial / Paid** from these numbers.
+6. Partial payment: any amount `0 < amount ≤ due`. Overpayment is rejected. An advance can be
+   taken when the invoice is created (same transaction).
+7. Editing an active invoice is allowed, but the new total can't fall below what is already paid.
+8. Cancel needs a reason. If anything was paid, a refund of the net paid amount is recorded in
+   the same transaction (`Payment.kind = refund`). Cancelled invoices stay visible, can't be
+   edited and can't take payments.
+9. Invoices and payments are never hard-deleted.
+
+**API (`/api/v1/`)**
+- `GET /customers/?mobile=017…` lookup · `GET/POST/PATCH /customers/`
+- `GET/POST /sections/`
+- `GET/POST /invoices/`, `GET/PATCH /invoices/{id}/` (filters: date range, section, status, due only, mobile)
+- `POST /invoices/{id}/payments/`, `POST /invoices/{id}/cancel/`
+- `GET /customers/{id}/invoices/` (customer history with total due)
+
+**Screens**
+- New memo (one screen, keyboard-first): mobile → customer → section → items → discount →
+  advance → Save & Print.
+- Memo list with filters, due list.
+- Memo detail: items, payment history, "Take payment", "Cancel".
+- Print view (A4) with press logo and header.
+
+## 5. Stock
+
+- `StockItem`: name, unit (sheet, ream, kg, litre, piece), reorder_level, is_active. Unique name per org.
+- `StockMovement`: item, type (`in` / `out` / `adjust`), quantity (signed), unit_cost (for `in`),
+  date, note, created_by.
+- On hand = Σ quantity. A stock-out can't take stock below zero (checked with the item row locked).
+- **Low** = on hand ≤ reorder_level. An item's unit can't change after creation.
+- Movements are never edited or deleted; a mistake is corrected with an adjustment.
+  **Adjust** takes the physically counted quantity (≥ 0) and a required reason; the server stores
+  the difference. Inactive items take no movements. Date defaults to today, never in the future.
+- Permissions: `stock.view` (every role), `stock.edit` (items + in/out/adjust: owner, manager,
+  storekeeper).
+- API: `/stock-items/` (list/create/edit; `?low=&is_active=&search=`),
+  `POST /stock-items/{id}/stock-in/ | stock-out/ | adjust/`, `/stock-movements/` (read-only;
+  `?item=&type=&date_from=&date_to=`).
+- Screens: item list with on-hand and low-stock highlight, stock in, stock out, movement history.
+- Later (not v1): automatically consuming stock from an invoice.
+
+## 6. Finance — basic accounting (expense, other income, reports)
+
+Simple income/expense bookkeeping, **not double-entry**. Every money movement is already a dated
+row (Payment, Entry), so double-entry can be layered on later without data changes.
+
+**Models (`finance` app)**
+- `Category`: `kind` (expense / income), name, is_active. Unique per (org, kind, name).
+  `kind` can't change after creation. Defaults seeded for new orgs — expense: Paper & stock
+  purchase, Salary, Rent, Electricity, Transport, Maintenance, Other; income: Scrap sale, Other.
+- `Entry`: `kind` (expense / income), category, date, amount (> 0), method
+  (cash / bKash / Nagad / bank), note, voided_at / voided_by / void_reason.
+  One model for both kinds; the API exposes `/expenses/` and `/incomes/` separately.
+
+**Rules (`finance/services.py`, test-first)**
+1. Category must belong to the org, be active and match the entry's kind.
+2. Amount > 0, date not in the future.
+3. Entries are never edited or deleted. A mistake is **voided with a reason** and re-entered;
+   voided entries stay visible and are excluded from every total.
+4. Stock purchases are entered by hand as an expense (category "Paper & stock purchase");
+   the stock module does not create expenses. Salaries are an ordinary expense category.
+
+**Report definitions (`finance/reports.py`, for a date range in Asia/Dhaka)**
+| Figure | Definition |
+|---|---|
+| Sales (billed) | Σ total of active (non-cancelled) memos dated in range |
+| Collected | Σ payments − Σ refunds with `paid_at` in range, also split by method |
+| Other income | Σ non-void income entries dated in range, by category |
+| Expenses | Σ non-void expense entries dated in range, by category |
+| **Profit** | Sales + other income − expenses (is the business earning?) |
+| **Net cash** | Collected + other income − expenses (where is the money?) |
+| Outstanding due | Σ due of all active memos right now (not range-bound) |
+
+Endpoints: `GET /reports/summary/?date_from&date_to` (defaults to current month) and
+`GET /reports/daily/?date_from&date_to` (one row per day, max 366 days, for charts).
+
+## 7. Attendance
+
+- `Employee`: name, mobile, designation, joined_on, is_active, optional `user` link
+  (workers don't need a login).
+- `Attendance`: employee, date, status (`present` / `absent` / `late` / `leave`), in_time, out_time, note.
+  Unique per (employee, date).
+- Screens: daily sheet (all active employees in one list, mark with keyboard, save once),
+  monthly summary per employee.
+
+## 8. Phases (each phase ends working, tested and demoable)
+
+**Phase 0 — Foundation**
+- Django project, settings split, Postgres via docker-compose, ruff/mypy/pytest configured.
+- `core`: Organization, custom User, TenantModel, TenantViewSet, roles and ActionPermission,
+  BusinessError handler, session login/logout/me endpoints.
+- Frontend: Next.js static export + TS + Tailwind + shadcn, login page, app layout with
+  permission-aware menu, API client with CSRF.
+- Tests first: tenant scoping (cross-tenant 404), permission matrix, login.
+
+**Phase 1 — Invoice v1** (the priority)
+- Tests first for every rule in §4, including concurrent memo numbering.
+- API, then screens, then print view.
+- Dashboard tile: today's sales, today's collection, total due.
+
+**Phase 2 — Finance** (expense, other income, income-vs-expense reports; §6)
+
+**Phase 3 — Stock** · **Phase 4 — Attendance**
+
+**Phase 5 — Reports & release**
+- Due report, stock report, owner dashboard.
+- Production settings, Docker image, deploy, backups.
+
+## 9. Decisions (answered 2026-12-13)
+
+1. **Section** = the press's own department (Offset / Digital / Binding…), configurable per org.
+2. **Memo number** is generated by the system: per-organization running number, never reset.
+3. **Print**: A4 (frontend print view, later).
+4. **Cancel after payment: allowed.** Cancelling a paid / partly paid memo records a refund of
+   the full paid amount in the same transaction (Payment row with `kind=refund`). Needs a reason.
+5. **UI language**: English and Bangla, switchable per user (remembered per computer); digits stay
+   English. The memo prints in the language on screen. Django's own error messages are English.
+6. **Tenants** are set up manually by the platform admin (Django admin + `create_organization`
+   management command). No self-signup in v1.
+7. **Basic accounting** added (2026-12-13): income vs expense, simple bookkeeping, no double-entry.
+   Stock purchases are entered manually as expenses. Other income: yes. Daily cash book: not now.
+   Salaries: an expense category (no payroll link).

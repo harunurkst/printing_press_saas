@@ -1,0 +1,33 @@
+from getpass import getpass
+
+from django.contrib.auth.password_validation import validate_password
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+
+from core.models import Organization, Role, User
+from finance.services import create_default_categories
+
+
+class Command(BaseCommand):
+    help = "Create a tenant organization (printing press) with its owner user."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--name", required=True)
+        parser.add_argument("--owner-username", required=True)
+        parser.add_argument("--address", default="")
+        parser.add_argument("--phone", default="")
+
+    def handle(self, *args, **opts):
+        if User.objects.filter(username=opts["owner_username"]).exists():
+            raise CommandError("That username is already taken.")
+        password = getpass("Owner password: ")
+        validate_password(password)
+        with transaction.atomic():
+            org = Organization.objects.create(
+                name=opts["name"], address=opts["address"], phone=opts["phone"]
+            )
+            user = User(username=opts["owner_username"], organization=org, role=Role.OWNER)
+            user.set_password(password)
+            user.save()
+            create_default_categories(org)
+        self.stdout.write(self.style.SUCCESS(f"Created organization #{org.pk} '{org.name}'."))

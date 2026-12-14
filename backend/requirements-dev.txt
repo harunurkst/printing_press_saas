@@ -1,0 +1,10 @@
+-r requirements.txt
+pytest>=8.3
+pytest-django>=4.9
+pytest-cov>=6.0
+factory-boy>=3.3
+time-machine>=2.16
+ruff>=0.9
+mypy>=1.13
+django-stubs[compatible-mypy]>=5.1
+djangorestframework-stubs[compatible-mypy]>=3.15

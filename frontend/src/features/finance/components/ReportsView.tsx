@@ -1,0 +1,244 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { parseAsString, useQueryStates } from "nuqs";
+
+import Money from "@/components/common/Money";
+import ErrorState from "@/components/feedback/ErrorState";
+import TableSkeleton from "@/components/feedback/TableSkeleton";
+import PageHeader from "@/components/layout/PageHeader";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { PAYMENT_METHODS } from "@/features/invoicing/types";
+import { monthRange, todayInDhaka, useDateFormat } from "@/lib/dates";
+import { cn } from "@/lib/utils";
+import { moneySign } from "@/lib/money";
+
+import { useDaily, useSummary } from "../hooks/queries";
+import type { CategoryAmount } from "../types";
+
+import KpiCard from "./KpiCard";
+
+function Breakdown({
+  title,
+  description,
+  rows,
+  total,
+}: {
+  title: string;
+  description?: string;
+  rows: CategoryAmount[];
+  total: string;
+}) {
+  const t = useTranslations("finance.reports");
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">{title}</CardTitle>
+        {description && <CardDescription>{description}</CardDescription>}
+      </CardHeader>
+      <CardContent>
+        {rows.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t("nothing")}</p>
+        ) : (
+          <ul className="space-y-2 text-sm">
+            {rows.map((r) => (
+              <li key={r.category} className="flex justify-between gap-4">
+                <span>{r.category}</span>
+                <Money value={r.amount} />
+              </li>
+            ))}
+            <li className="flex justify-between gap-4 border-t pt-2 font-semibold">
+              <span>{t("total")}</span>
+              <Money value={total} />
+            </li>
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Income vs expense for a period. Figure definitions: docs/PLAN.md §6. */
+export default function ReportsView() {
+  const { formatDate } = useDateFormat();
+  const t = useTranslations("finance.reports");
+  const tMethod = useTranslations("invoicing.paymentMethod");
+  const thisMonth = monthRange(todayInDhaka());
+  const [range, setRange] = useQueryStates({
+    from: parseAsString.withDefault(thisMonth.from),
+    to: parseAsString.withDefault(thisMonth.to),
+  });
+  const valid = Boolean(range.from && range.to && range.from <= range.to);
+  const summary = useSummary(range.from, range.to, valid);
+  const daily = useDaily(range.from, range.to, valid);
+
+  function shiftMonth(delta: number) {
+    const year = Number(range.from.slice(0, 4));
+    const month = Number(range.from.slice(5, 7));
+    const d = new Date(Date.UTC(year, month - 1 + delta, 1));
+    const next = monthRange(d.toISOString().slice(0, 10));
+    void setRange({ from: next.from, to: next.to });
+  }
+
+  const s = summary.data;
+
+  return (
+    <>
+      <PageHeader title={t("title")} description={t("description")} />
+
+      <div className="mb-6 flex flex-wrap items-end gap-3">
+        <div className="grid gap-1.5">
+          <Label htmlFor="report-from">{t("from")}</Label>
+          <Input
+            id="report-from"
+            type="date"
+            className="w-40"
+            value={range.from}
+            onChange={(e) => void setRange({ from: e.target.value })}
+          />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="report-to">{t("to")}</Label>
+          <Input
+            id="report-to"
+            type="date"
+            className="w-40"
+            value={range.to}
+            onChange={(e) => void setRange({ to: e.target.value })}
+          />
+        </div>
+        <Button variant="outline" onClick={() => shiftMonth(-1)}>
+          {t("previousMonth")}
+        </Button>
+        <Button variant="outline" onClick={() => void setRange(null)}>
+          {t("thisMonth")}
+        </Button>
+        <Button variant="outline" onClick={() => shiftMonth(1)}>
+          {t("nextMonth")}
+        </Button>
+      </div>
+
+      {!valid && <p className="text-error text-sm">{t("invalidRange")}</p>}
+      {valid && summary.isPending && <TableSkeleton rows={4} />}
+      {summary.isError && (
+        <ErrorState error={summary.error} onRetry={() => void summary.refetch()} />
+      )}
+
+      {s && (
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <KpiCard label={t("profit")} hint={t("profitHint")} value={s.profit} signed />
+            <KpiCard label={t("netCash")} hint={t("netCashHint")} value={s.net_cash} signed />
+            <KpiCard label={t("sales")} hint={t("salesHint")} value={s.sales} />
+            <KpiCard label={t("expenses")} hint={t("expensesHint")} value={s.expenses} />
+            <KpiCard label={t("collected")} hint={t("collectedHint")} value={s.collected} />
+            <KpiCard label={t("otherIncome")} hint={t("otherIncomeHint")} value={s.other_income} />
+            <KpiCard
+              label={t("outstandingDue")}
+              hint={t("outstandingDueHint")}
+              value={s.outstanding_due}
+            />
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Breakdown
+              title={t("collectedByMethod")}
+              description={t("collectedByMethodHint")}
+              rows={PAYMENT_METHODS.map((m) => ({
+                category: tMethod(m),
+                amount: s.collected_by_method[m] ?? "0",
+              }))}
+              total={s.collected}
+            />
+            <Breakdown
+              title={t("expensesByCategory")}
+              rows={s.expenses_by_category}
+              total={s.expenses}
+            />
+            <Breakdown
+              title={t("otherIncomeByCategory")}
+              rows={s.other_income_by_category}
+              total={s.other_income}
+            />
+          </div>
+
+          <Card className="gap-0 overflow-hidden py-0">
+            <CardHeader className="border-b py-4">
+              <CardTitle className="text-base">{t("daily")}</CardTitle>
+            </CardHeader>
+            {daily.isPending && <TableSkeleton />}
+            {daily.isError && (
+              <ErrorState error={daily.error} onRetry={() => void daily.refetch()} />
+            )}
+            {daily.data && (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("date")}</TableHead>
+                    <TableHead className="text-right">{t("sales")}</TableHead>
+                    <TableHead className="text-right">{t("collected")}</TableHead>
+                    <TableHead className="text-right">{t("otherIncome")}</TableHead>
+                    <TableHead className="text-right">{t("expenses")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {daily.data.map((row) => {
+                    const empty = [row.sales, row.collected, row.other_income, row.expenses].every(
+                      (v) => moneySign(v) === 0,
+                    );
+                    return (
+                      <TableRow key={row.date} className={cn(empty && "text-muted-foreground")}>
+                        <TableCell>{formatDate(row.date)}</TableCell>
+                        <TableCell className="text-right">
+                          <Money value={row.sales} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Money value={row.collected} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Money value={row.other_income} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Money value={row.expenses} />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+                <TableFooter>
+                  <TableRow>
+                    <TableCell className="font-semibold">{t("total")}</TableCell>
+                    <TableCell className="text-right font-semibold">
+                      <Money value={s.sales} />
+                    </TableCell>
+                    <TableCell className="text-right font-semibold">
+                      <Money value={s.collected} />
+                    </TableCell>
+                    <TableCell className="text-right font-semibold">
+                      <Money value={s.other_income} />
+                    </TableCell>
+                    <TableCell className="text-right font-semibold">
+                      <Money value={s.expenses} />
+                    </TableCell>
+                  </TableRow>
+                </TableFooter>
+              </Table>
+            )}
+          </Card>
+        </div>
+      )}
+    </>
+  );
+}

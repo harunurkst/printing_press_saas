@@ -1,0 +1,248 @@
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models.functions import Lower
+from rest_framework import serializers
+
+from core.validators import normalize_mobile
+from invoicing.models import (
+    Customer,
+    Invoice,
+    InvoiceItem,
+    InvoiceStatus,
+    Payment,
+    PaymentMethod,
+    Section,
+)
+from invoicing.services import CustomerInput, ItemInput
+
+
+def money(**kwargs) -> serializers.DecimalField:
+    return serializers.DecimalField(max_digits=12, decimal_places=2, **kwargs)
+
+
+# --- reference data ------------------------------------------------------------------------
+
+
+class SectionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Section
+        fields = ["id", "name", "is_active"]
+
+    def validate_name(self, value: str) -> str:
+        value = value.strip()
+        org = self.context["request"].user.organization
+        clash = Section.objects.filter(organization=org).annotate(n=Lower("name"))
+        clash = clash.filter(n=value.lower())
+        if self.instance:
+            clash = clash.exclude(pk=self.instance.pk)
+        if clash.exists():
+            raise serializers.ValidationError("A section with this name already exists.")
+        return value
+
+
+class CustomerSerializer(serializers.ModelSerializer):
+    mobile = serializers.CharField(max_length=20)  # accepts +880/dashes; normalized below
+
+    class Meta:
+        model = Customer
+        fields = ["id", "mobile", "name", "address", "created_at"]
+        read_only_fields = ["created_at"]
+
+    def validate_mobile(self, value: str) -> str:
+        try:
+            mobile = normalize_mobile(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages[0]) from None
+        org = self.context["request"].user.organization
+        clash = Customer.objects.filter(organization=org, mobile=mobile)
+        if self.instance:
+            clash = clash.exclude(pk=self.instance.pk)
+        if clash.exists():
+            raise serializers.ValidationError("A customer with this mobile already exists.")
+        return mobile
+
+
+class CustomerDetailSerializer(CustomerSerializer):
+    total_due = money(read_only=True)
+
+    class Meta(CustomerSerializer.Meta):
+        fields = [*CustomerSerializer.Meta.fields, "total_due"]
+
+
+# --- invoice output ------------------------------------------------------------------------
+
+
+def payment_status(invoice: Invoice) -> str:
+    """`invoice` must come from Invoice.objects.with_balance() (adds paid/due)."""
+    if invoice.status == InvoiceStatus.CANCELLED:
+        return "cancelled"
+    paid: Decimal = invoice.paid  # type: ignore[attr-defined]
+    due: Decimal = invoice.due  # type: ignore[attr-defined]
+    if due <= 0:
+        return "paid"
+    return "partial" if paid > 0 else "unpaid"
+
+
+class InvoiceListSerializer(serializers.ModelSerializer):
+    """Expects a queryset from Invoice.objects.with_balance()."""
+
+    paid = money(read_only=True)
+    due = money(read_only=True)
+    payment_status = serializers.SerializerMethodField()
+    section_name = serializers.CharField(source="section.name", read_only=True)
+
+    class Meta:
+        model = Invoice
+        fields = [
+            "id",
+            "memo_no",
+            "date",
+            "customer_name",
+            "customer_mobile",
+            "section_name",
+            "total",
+            "paid",
+            "due",
+            "payment_status",
+            "status",
+        ]
+
+    def get_payment_status(self, invoice: Invoice) -> str:
+        return payment_status(invoice)
+
+
+class InvoiceItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InvoiceItem
+        fields = ["description", "quantity", "unit_price", "line_total", "gsm"]
+
+
+class PaymentSerializer(serializers.ModelSerializer):
+    received_by = serializers.CharField(source="created_by.username", read_only=True)
+
+    class Meta:
+        model = Payment
+        fields = ["id", "kind", "amount", "method", "paid_at", "note", "received_by"]
+
+
+class InvoiceDetailSerializer(InvoiceListSerializer):
+    customer = serializers.SerializerMethodField()
+    section = serializers.SerializerMethodField()
+    items = InvoiceItemSerializer(many=True, read_only=True)
+    payments = PaymentSerializer(many=True, read_only=True)
+    created_by = serializers.CharField(source="created_by.username", read_only=True)
+    cancelled_by = serializers.CharField(
+        source="cancelled_by.username", read_only=True, default=None
+    )
+
+    class Meta(InvoiceListSerializer.Meta):
+        fields = [
+            "id",
+            "memo_no",
+            "date",
+            "customer",
+            "section",
+            "items",
+            "subtotal",
+            "discount",
+            "total",
+            "paid",
+            "due",
+            "payment_status",
+            "payments",
+            "status",
+            "note",
+            "cancel_reason",
+            "cancelled_at",
+            "cancelled_by",
+            "created_by",
+            "created_at",
+        ]
+
+    def get_customer(self, invoice: Invoice) -> dict:
+        # The snapshot taken when the memo was issued, not the customer's current details.
+        return {
+            "id": invoice.customer_id,
+            "mobile": invoice.customer_mobile,
+            "name": invoice.customer_name,
+            "address": invoice.customer_address,
+        }
+
+    def get_section(self, invoice: Invoice) -> dict:
+        return {"id": invoice.section_id, "name": invoice.section.name}
+
+
+# --- invoice input (shape only; business rules live in invoicing.services) ------------------
+
+
+class ItemInputSerializer(serializers.Serializer):
+    description = serializers.CharField(max_length=255)
+    quantity = serializers.DecimalField(max_digits=12, decimal_places=3, min_value=Decimal("0.001"))
+    unit_price = money(min_value=Decimal("0"))
+    gsm = serializers.IntegerField(min_value=1, max_value=32767, required=False, allow_null=True)
+
+
+class CustomerInputSerializer(serializers.Serializer):
+    mobile = serializers.CharField(max_length=20)
+    name = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
+    address = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class _InvoiceWriteSerializer(serializers.Serializer):
+    section = serializers.IntegerField()
+    # DRF passes max_length to the ListSerializer; the stubs don't know that.
+    items = ItemInputSerializer(many=True, allow_empty=False, max_length=100)  # type: ignore[call-arg]
+    discount = money(min_value=Decimal("0"), default=Decimal("0"))
+    note = serializers.CharField(required=False, allow_blank=True, default="", max_length=2000)
+
+    def items_input(self) -> list[ItemInput]:
+        return [
+            ItemInput(i["description"], i["quantity"], i["unit_price"], i.get("gsm"))
+            for i in self.validated_data["items"]
+        ]
+
+
+class InvoiceCreateSerializer(_InvoiceWriteSerializer):
+    customer = CustomerInputSerializer()
+    date = serializers.DateField(required=False)
+    advance_amount = money(min_value=Decimal("0"), default=Decimal("0"))
+    advance_method = serializers.ChoiceField(PaymentMethod.choices, default=PaymentMethod.CASH)
+
+    def service_kwargs(self) -> dict:
+        d = self.validated_data
+        return {
+            "customer": CustomerInput(**d["customer"]),
+            "section_id": d["section"],
+            "items": self.items_input(),
+            "discount": d["discount"],
+            "date": d.get("date"),
+            "note": d["note"],
+            "advance": d["advance_amount"],
+            "advance_method": d["advance_method"],
+        }
+
+
+class InvoiceUpdateSerializer(_InvoiceWriteSerializer):
+    date = serializers.DateField()
+
+    def service_kwargs(self) -> dict:
+        d = self.validated_data
+        return {
+            "section_id": d["section"],
+            "items": self.items_input(),
+            "discount": d["discount"],
+            "date": d["date"],
+            "note": d["note"],
+        }
+
+
+class PaymentCreateSerializer(serializers.Serializer):
+    amount = money(min_value=Decimal("0.01"))
+    method = serializers.ChoiceField(PaymentMethod.choices)
+    note = serializers.CharField(required=False, allow_blank=True, default="", max_length=255)
+
+
+class CancelSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=1000)
+    refund_method = serializers.ChoiceField(PaymentMethod.choices, default=PaymentMethod.CASH)
