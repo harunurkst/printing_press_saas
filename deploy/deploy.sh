@@ -6,7 +6,7 @@ set -eu
 
 # Wrapped in a function so sh reads it all before git reset rewrites this file.
 main() {
-    BRANCH="${DEPLOY_BRANCH:-deploy-flynode}"
+    BRANCH="${DEPLOY_BRANCH:-main}"
     cd /opt/alkarim
 
     # One deploy at a time: a second push waits for the first to finish.

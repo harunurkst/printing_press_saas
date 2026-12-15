@@ -2,7 +2,7 @@ name: CI and deploy
 
 on:
   push:
-    branches: [deploy-flynode, main]
+    branches: [main]
   pull_request:
 
 concurrency:
@@ -67,7 +67,7 @@ jobs:
 
   deploy:
     # Only the branch the server runs deploys; PRs and other branches just get checked.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/deploy-flynode'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [backend, frontend]
     runs-on: ubuntu-latest
     concurrency:
