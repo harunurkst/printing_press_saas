@@ -2,10 +2,10 @@ import re
 
 import django_filters
 from django.core.exceptions import ValidationError
-from django.db.models import Case, IntegerField, Q, When
+from django.db.models import Case, Exists, IntegerField, OuterRef, Q, When
 
 from core.validators import normalize_mobile
-from invoicing.models import Customer, Invoice, InvoiceStatus
+from invoicing.models import Customer, Invoice, InvoiceItem, InvoiceStatus, OrderStatus
 
 
 def _filter_mobile(field: str):
@@ -22,13 +22,20 @@ class InvoiceFilter(django_filters.FilterSet):
     date_from = django_filters.DateFilter(field_name="date", lookup_expr="gte")
     date_to = django_filters.DateFilter(field_name="date", lookup_expr="lte")
     status = django_filters.ChoiceFilter(choices=InvoiceStatus.choices)
+    order_status = django_filters.ChoiceFilter(choices=OrderStatus.choices)
+    section = django_filters.NumberFilter(method="filter_section")
     mobile = django_filters.CharFilter(method=_filter_mobile("customer_mobile"))
     has_due = django_filters.BooleanFilter(method="filter_has_due")
     q = django_filters.CharFilter(method="filter_q")
 
     class Meta:
         model = Invoice
-        fields = ["memo_no", "section", "customer"]
+        fields = ["memo_no", "customer"]
+
+    def filter_section(self, queryset, name, value):
+        """Memos with at least one line from this section (EXISTS: no duplicate rows)."""
+        lines = InvoiceItem.objects.filter(invoice=OuterRef("pk"), section_id=value)
+        return queryset.filter(Exists(lines))
 
     def filter_q(self, queryset, name, value):
         """The memo search box. Digits: memo number or any part of the mobile (an exact memo

@@ -95,9 +95,12 @@ Custom per-tenant roles are a later feature only if a press actually needs them.
 - `Section`: name (the department, e.g. Offset, Digital, Binding — §9). Unique per org.
 - `Customer`: `mobile` (**unique per org, main identifier**), name, address.
 - `Invoice`: `memo_no` (int, unique per org), `date`, `customer` FK, **snapshot** of
-  customer name/mobile/address at time of memo, `section` FK, `discount`, `status`
-  (`active` / `cancelled`), cancel_reason, note.
-- `InvoiceItem`: invoice FK, description, quantity, unit_price, line_total.
+  customer name/mobile/address at time of memo, `discount`, `status`
+  (`active` / `cancelled`), cancel_reason, note, optional promised `delivery_date` and
+  `payment_due_date` (not before the memo date), `order_status` (`pending` / `working` /
+  `ready` / `delivered`; any stage may be picked, frozen once the memo is cancelled).
+- `InvoiceItem`: invoice FK, `section` FK (each line has its own section), description,
+  gsm, quantity, unit_price, line_total.
 - `Payment`: invoice FK, `kind` (payment / refund), amount (> 0), paid_at, method
   (cash / bKash / Nagad / bank), received_by, note.
 - Memo numbering: no extra table. `create_invoice` locks the Organization row
@@ -125,12 +128,13 @@ Custom per-tenant roles are a later feature only if a press actually needs them.
 **API (`/api/v1/`)**
 - `GET /customers/?mobile=017…` lookup · `GET/POST/PATCH /customers/`
 - `GET/POST /sections/`
-- `GET/POST /invoices/`, `GET/PATCH /invoices/{id}/` (filters: date range, section, status, due only, mobile)
-- `POST /invoices/{id}/payments/`, `POST /invoices/{id}/cancel/`
+- `GET/POST /invoices/`, `GET/PATCH /invoices/{id}/` (filters: date range, section of any line, status, order status, due only, mobile)
+- `POST /invoices/{id}/payments/`, `POST /invoices/{id}/cancel/`,
+  `POST /invoices/{id}/order-status/` (`invoice.status` permission)
 - `GET /customers/{id}/invoices/` (customer history with total due)
 
 **Screens**
-- New memo (one screen, keyboard-first): mobile → customer → section → items → discount →
+- New memo (one screen, keyboard-first): mobile → customer → dates → items (section per line) → discount →
   advance → Save & Print.
 - Memo list with filters, due list.
 - Memo detail: items, payment history, "Take payment", "Cancel".

@@ -1,0 +1,5 @@
+# Automatic HTTPS (Let's Encrypt) for $DOMAIN; Caddy sets X-Forwarded-Proto for Django.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:80
+}

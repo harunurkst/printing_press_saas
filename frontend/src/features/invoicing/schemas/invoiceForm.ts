@@ -14,7 +14,11 @@ import {
 // Messages are translation keys under `forms.` (see FieldErrorText).
 const optionalAmount = z.union([z.literal(""), amountField]);
 
+// "" = not set. ISO dates compare correctly as strings.
+const optionalDate = z.union([z.literal(""), isoDateField]);
+
 export const itemSchema = z.object({
+  section: z.string().min(1, { error: "validation.section" }),
   description: z.string().trim().min(1, { error: "validation.required" }).max(255),
   // Paper weight; optional because not every line is paper. Whole number 1..32767 (API limit).
   gsm: z
@@ -32,8 +36,9 @@ export const invoiceFormSchema = z
     mobile: mobileField,
     name: z.string().trim().max(200),
     address: z.string().trim().max(1000),
-    section: z.string().min(1, { error: "validation.section" }),
     date: isoDateField,
+    deliveryDate: optionalDate,
+    paymentDueDate: optionalDate,
     items: z.array(itemSchema).min(1, { error: "validation.items" }).max(100),
     discount: optionalAmount,
     advance: optionalAmount,
@@ -41,6 +46,11 @@ export const invoiceFormSchema = z
     note: z.string().max(2000),
   })
   .superRefine((v, ctx) => {
+    for (const field of ["deliveryDate", "paymentDueDate"] as const) {
+      if (v[field] && v[field] < v.date) {
+        ctx.addIssue({ code: "custom", path: [field], message: "validation.beforeMemoDate" });
+      }
+    }
     const { subtotal, total } = invoiceTotals(v.items, v.discount, v.advance);
     if ((toCents(v.discount) ?? 0n) > subtotal) {
       ctx.addIssue({ code: "custom", path: ["discount"], message: "validation.discountTooHigh" });
@@ -55,7 +65,9 @@ export type InvoiceItemValues = z.infer<typeof itemSchema>;
 
 export const INVOICE_FORM_FIELDS = Object.keys(invoiceFormSchema.shape);
 
+/** A blank line. New lines usually take the previous line's section (see InvoiceItemsEditor). */
 export const EMPTY_ITEM: InvoiceItemValues = {
+  section: "",
   description: "",
   gsm: "",
   quantity: "1",
@@ -68,6 +80,8 @@ export const INVOICE_SERVER_FIELDS: ServerFieldMap = {
   "customer.name": "name",
   "customer.address": "address",
   "items.*.unit_price": "items.*.unitPrice",
+  delivery_date: "deliveryDate",
+  payment_due_date: "paymentDueDate",
   advance_amount: "advance",
   advance_method: "advanceMethod",
 };
@@ -76,6 +90,7 @@ const orZero = (v: string) => v.trim() || "0";
 
 function itemsToApi(items: InvoiceItemValues[]) {
   return items.map((i) => ({
+    section: Number(i.section),
     description: i.description.trim(),
     gsm: i.gsm.trim() ? Number(i.gsm) : null,
     quantity: i.quantity.trim(),
@@ -83,11 +98,15 @@ function itemsToApi(items: InvoiceItemValues[]) {
   }));
 }
 
+function promisedDates(v: InvoiceFormValues) {
+  return { delivery_date: v.deliveryDate || null, payment_due_date: v.paymentDueDate || null };
+}
+
 export function toCreateInput(v: InvoiceFormValues): InvoiceCreateInput {
   return {
     customer: { mobile: v.mobile, name: v.name, address: v.address },
-    section: Number(v.section),
     date: v.date,
+    ...promisedDates(v),
     items: itemsToApi(v.items),
     discount: orZero(v.discount),
     note: v.note,
@@ -98,8 +117,8 @@ export function toCreateInput(v: InvoiceFormValues): InvoiceCreateInput {
 
 export function toUpdateInput(v: InvoiceFormValues): InvoiceUpdateInput {
   return {
-    section: Number(v.section),
     date: v.date,
+    ...promisedDates(v),
     items: itemsToApi(v.items),
     discount: orZero(v.discount),
     note: v.note,
@@ -116,9 +135,11 @@ export function fromInvoice(invoice: InvoiceDetail): InvoiceFormValues {
     mobile: invoice.customer.mobile,
     name: invoice.customer.name,
     address: invoice.customer.address,
-    section: String(invoice.section.id),
     date: invoice.date,
+    deliveryDate: invoice.delivery_date ?? "",
+    paymentDueDate: invoice.payment_due_date ?? "",
     items: invoice.items.map((i) => ({
+      section: String(i.section.id),
       description: i.description,
       gsm: i.gsm === null ? "" : String(i.gsm),
       quantity: trimDecimal(i.quantity),

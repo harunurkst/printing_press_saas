@@ -22,8 +22,14 @@ def section(org):
 def invoice_payload(section, **overrides):
     payload = {
         "customer": {"mobile": "01712345678", "name": "Rahim", "address": "Mirpur"},
-        "section": section.id,
-        "items": [{"description": "Visiting card", "quantity": "2", "unit_price": "250.00"}],
+        "items": [
+            {
+                "description": "Visiting card",
+                "quantity": "2",
+                "unit_price": "250.00",
+                "section": section.id,
+            }
+        ],
         "discount": "0",
         "advance_amount": "100",
         "advance_method": "cash",
@@ -43,7 +49,10 @@ def test_create_invoice(api, owner, section):
     assert (body["total"], body["paid"], body["due"]) == ("500.00", "100.00", "400.00")
     assert body["payment_status"] == "partial"
     assert body["customer"]["mobile"] == "01712345678"
-    assert body["section"] == {"id": section.id, "name": "Offset"}
+    assert body["items"][0]["section"] == {"id": section.id, "name": "Offset"}
+    assert body["sections"] == ["Offset"]
+    assert body["order_status"] == "pending"
+    assert (body["delivery_date"], body["payment_due_date"]) == (None, None)
     assert len(body["items"]) == 1 and len(body["payments"]) == 1
 
 
@@ -144,8 +153,14 @@ def test_items_keep_optional_gsm(api, owner, section):
     payload = invoice_payload(
         section,
         items=[
-            {"description": "Visiting card", "quantity": "500", "unit_price": "1.50", "gsm": 300},
-            {"description": "Binding", "quantity": "1", "unit_price": "100"},
+            {
+                "description": "Visiting card",
+                "quantity": "500",
+                "unit_price": "1.50",
+                "gsm": 300,
+                "section": section.id,
+            },
+            {"description": "Binding", "quantity": "1", "unit_price": "100", "section": section.id},
         ],
     )
     resp = api(owner).post(INVOICES, payload, format="json")
@@ -156,9 +171,16 @@ def test_items_keep_optional_gsm(api, owner, section):
 def test_update_changes_gsm(api, owner, org, section):
     inv = make_invoice(org, owner, total="1000", section=section)
     payload = {
-        "section": section.id,
         "date": str(inv.date),
-        "items": [{"description": "Poster", "quantity": "10", "unit_price": "20", "gsm": "130"}],
+        "items": [
+            {
+                "description": "Poster",
+                "quantity": "10",
+                "unit_price": "20",
+                "gsm": "130",
+                "section": section.id,
+            }
+        ],
     }
     resp = api(owner).put(f"{INVOICES}{inv.id}/", payload, format="json")
     assert resp.status_code == 200, resp.data
@@ -167,7 +189,13 @@ def test_update_changes_gsm(api, owner, org, section):
 
 @pytest.mark.parametrize("gsm", [0, -80, "abc", 80.5])
 def test_invalid_gsm_is_rejected(api, owner, section, gsm):
-    item = {"description": "Card", "quantity": "1", "unit_price": "10", "gsm": gsm}
+    item = {
+        "description": "Card",
+        "quantity": "1",
+        "unit_price": "10",
+        "gsm": gsm,
+        "section": section.id,
+    }
     resp = api(owner).post(INVOICES, invoice_payload(section, items=[item]), format="json")
     assert resp.status_code == 400
     assert "gsm" in resp.data["items"][0]
@@ -185,15 +213,18 @@ def test_take_payment(api, owner, org):
 def test_update_invoice(api, owner, org, section):
     inv = make_invoice(org, owner, total="1000", section=section)
     payload = {
-        "section": section.id,
         "date": str(inv.date),
-        "items": [{"description": "Poster", "quantity": "10", "unit_price": "20"}],
+        "delivery_date": str(inv.date),
+        "items": [
+            {"description": "Poster", "quantity": "10", "unit_price": "20", "section": section.id}
+        ],
         "discount": "50",
         "note": "updated",
     }
     resp = api(owner).put(f"{INVOICES}{inv.id}/", payload, format="json")
     assert resp.status_code == 200, resp.data
     assert (resp.data["total"], resp.data["note"]) == ("150.00", "updated")
+    assert resp.data["delivery_date"] == str(inv.date)
 
 
 def test_cancel_invoice(api, owner, org):
@@ -213,7 +244,7 @@ def test_list_has_constant_query_count(api, owner, org, django_assert_max_num_qu
     for i in range(5):
         make_invoice(org, owner, mobile=f"0171234567{i}")
     client = api(owner)
-    with django_assert_max_num_queries(6):  # session, user, org, count, page
+    with django_assert_max_num_queries(7):  # session, user, org, count, page, item sections
         assert client.get(INVOICES).status_code == 200
 
 
@@ -224,13 +255,18 @@ def test_list_has_constant_query_count(api, owner, org, django_assert_max_num_qu
     "overrides,field",
     [
         ({"items": []}, "items"),
+        ({"items": [{"description": "x", "quantity": "1", "unit_price": "1"}]}, "items"),
+        (
+            {"items": [{"description": "x", "quantity": "1", "unit_price": "1", "section": 0}]},
+            "items",
+        ),
+        ({"payment_due_date": "2000-01-01"}, "payment_due_date"),
         ({"items": [{"description": "x", "quantity": "0", "unit_price": "1"}]}, "items"),
         ({"items": [{"description": "x", "quantity": "1", "unit_price": "-1"}]}, "items"),
         ({"discount": "-1"}, "discount"),
         ({"discount": "501"}, "discount"),
         ({"advance_amount": "500.01"}, "advance"),
         ({"customer": {"mobile": "123", "name": "X"}}, "customer.mobile"),
-        ({"section": 0}, "section"),
         ({"items": [{"description": "x", "quantity": "1", "unit_price": "1"}] * 101}, "items"),
     ],
 )
@@ -394,3 +430,86 @@ def test_payment_ignores_client_amount_tricks(api, owner, org):
     )
     assert resp.status_code == 400
     assert services.customer_due(inv.customer) == Decimal("100")
+
+
+# --- per-item sections in list and filter -------------------------------------------------
+
+
+def test_list_shows_each_section_once_and_filters_by_item_section(api, owner, org, section):
+    binding = SectionFactory(organization=org, name="Binding")
+    payload = invoice_payload(
+        section,
+        items=[
+            {"description": "Card", "quantity": "1", "unit_price": "10", "section": section.id},
+            {"description": "Bind", "quantity": "1", "unit_price": "5", "section": binding.id},
+            {"description": "Card 2", "quantity": "1", "unit_price": "5", "section": section.id},
+        ],
+        advance_amount="0",
+    )
+    client = api(owner)
+    assert client.post(INVOICES, payload, format="json").status_code == 201
+    make_invoice(org, owner, mobile="01812345678", section=section)
+
+    rows = client.get(INVOICES).data["results"]
+    assert rows[1]["sections"] == ["Offset", "Binding"]
+    assert [
+        r["memo_no"] for r in client.get(INVOICES, {"section": binding.id}).data["results"]
+    ] == [1]
+    assert len(client.get(INVOICES, {"section": section.id}).data["results"]) == 2
+
+
+def test_item_section_of_other_tenant_is_rejected(api, owner, other_org, section):
+    foreign = SectionFactory(organization=other_org)
+    item = {"description": "Card", "quantity": "1", "unit_price": "1", "section": foreign.id}
+    resp = api(owner).post(INVOICES, invoice_payload(section, items=[item]), format="json")
+    assert resp.status_code == 400
+    assert "items" in resp.data
+    assert not Invoice.objects.exists()
+
+
+# --- order status ---------------------------------------------------------------------------
+
+
+def _order_status_url(inv):
+    return f"{INVOICES}{inv.id}/order-status/"
+
+
+def test_set_order_status_and_filter(api, owner, org):
+    inv = make_invoice(org, owner)
+    make_invoice(org, owner, mobile="01812345678")
+    client = api(owner)
+    resp = client.post(_order_status_url(inv), {"order_status": "ready"}, format="json")
+    assert resp.status_code == 200, resp.data
+    assert resp.data["order_status"] == "ready"
+    rows = client.get(INVOICES, {"order_status": "ready"}).data["results"]
+    assert [r["id"] for r in rows] == [inv.id]
+
+
+def test_set_order_status_validation(api, owner, org):
+    inv = make_invoice(org, owner)
+    client = api(owner)
+    resp = client.post(_order_status_url(inv), {"order_status": "shipped"}, format="json")
+    assert resp.status_code == 400 and "order_status" in resp.data
+    client.post(f"{INVOICES}{inv.id}/cancel/", {"reason": "dup"}, format="json")
+    resp = client.post(_order_status_url(inv), {"order_status": "ready"}, format="json")
+    assert resp.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "role,allowed",
+    [(Role.MANAGER, True), (Role.ACCOUNTANT, True), (Role.STAFF, True), (Role.STOREKEEPER, False)],
+)
+def test_order_status_role_matrix(api, make_user, owner, org, role, allowed):
+    inv = make_invoice(org, owner)
+    resp = api(make_user(role)).post(
+        _order_status_url(inv), {"order_status": "working"}, format="json"
+    )
+    assert resp.status_code == (200 if allowed else 403)
+
+
+def test_order_status_of_other_tenant_is_404(api, owner, make_user, other_org):
+    foreign = make_invoice(other_org, make_user(organization=other_org))
+    resp = api(owner).post(_order_status_url(foreign), {"order_status": "ready"}, format="json")
+    assert resp.status_code == 404
+    foreign.refresh_from_db()
+    assert foreign.order_status == "pending"

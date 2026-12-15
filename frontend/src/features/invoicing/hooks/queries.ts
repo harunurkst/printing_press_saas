@@ -104,6 +104,15 @@ export function useAddPayment(id: number) {
   });
 }
 
+export function useSetOrderStatus(id: number) {
+  const onSuccess = useInvoiceWriteSuccess();
+  return useMutation({
+    mutationFn: (status: Parameters<typeof api.setOrderStatus>[1]) =>
+      api.setOrderStatus(id, status),
+    onSuccess,
+  });
+}
+
 export function useCancelInvoice(id: number) {
   const onSuccess = useInvoiceWriteSuccess();
   return useMutation({
