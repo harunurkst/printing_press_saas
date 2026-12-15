@@ -90,7 +90,7 @@ class MeView(APIView):
 
 
 class OrganizationView(APIView):
-    """PATCH the signed-in user's own press: the name, address and phone printed on memos.
+    """PATCH the signed-in user's own press: the details printed on memos.
 
     There is no id in the URL or body, so a user can only ever reach their own organization.
     Reading needs no endpoint: the details already come with /auth/me/.

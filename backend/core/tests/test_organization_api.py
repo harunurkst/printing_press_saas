@@ -25,6 +25,10 @@ def test_owner_updates_press_details_shown_on_memos(api, owner):
         "name": "Al Karim Printing Press",
         "address": "12 Nilkhet\nDhaka",
         "phone": "01711-000000",
+        "tagline": "",
+        "proprietor": "",
+        "email": "",
+        "facebook": "",
     }
     assert client.get(ME).data["organization"]["name"] == "Al Karim Printing Press"
 
@@ -46,7 +50,12 @@ def test_several_phone_numbers_are_allowed(api, owner):
 
 @pytest.mark.parametrize(
     "payload, field",
-    [({"name": "   "}, "name"), ({"name": "x" * 201}, "name"), ({"phone": "1" * 101}, "phone")],
+    [
+        ({"name": "   "}, "name"),
+        ({"name": "x" * 201}, "name"),
+        ({"phone": "1" * 101}, "phone"),
+        ({"email": "nope"}, "email"),
+    ],
 )
 def test_invalid_details_are_rejected(api, owner, payload, field):
     resp = api(owner).patch(URL, payload, format="json")
@@ -82,3 +91,17 @@ def test_anonymous_gets_401(api):
 def test_other_methods_are_not_allowed(api, owner):
     assert api(owner).get(URL).status_code == 405  # details come with /auth/me/
     assert api(owner).delete(URL).status_code == 405
+
+
+def test_memo_header_and_footer_details_can_be_set(api, owner):
+    details = {
+        "tagline": "A solution of the best quality for printing",
+        "proprietor": "জি এম তাওহিদ আনোয়ার",
+        "email": "press@example.com",
+        "facebook": "fb.com/examplepress",
+    }
+    client = api(owner)
+    resp = client.patch(URL, details, format="json")
+    assert resp.status_code == 200, resp.data
+    organization = client.get(ME).data["organization"]
+    assert {key: organization[key] for key in details} == details

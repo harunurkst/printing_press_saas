@@ -6,6 +6,10 @@ export type Organization = {
   name: string;
   address: string;
   phone: string;
+  tagline: string;
+  proprietor: string;
+  email: string;
+  facebook: string;
 };
 
 /** GET /api/v1/auth/me/ as the API sends it. */

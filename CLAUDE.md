@@ -62,7 +62,8 @@ use threads to check memo numbering and overpayment races).
 - Session auth: `GET /api/v1/auth/csrf/` → `POST /auth/login/` with `X-CSRFToken` header.
   Django **rotates the CSRF token on login**: re-read the `csrftoken` cookie after login.
 - `GET /auth/me/` returns the user's `permissions` list; use it to show/hide UI.
-- `GET /auth/me/` also carries the press (`organization`: name, address, phone) printed on memos;
+- `GET /auth/me/` also carries the press (`organization`: name, address, phone, tagline, proprietor, email, facebook)
+  printed on memos;
   `PATCH /organization/` edits it (own press only, no id; needs `settings.manage`).
 - Money/quantities are JSON strings (`"700.00"`). Business errors come back as 400
   `{"field": ["message"]}` or `{"detail": "message"}`.
