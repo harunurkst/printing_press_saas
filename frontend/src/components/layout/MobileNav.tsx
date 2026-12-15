@@ -12,6 +12,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import AccountLink from "@/features/auth/components/AccountLink";
 import { Link } from "@/i18n/navigation";
 import { SITE_NAME } from "@/lib/constants";
 
@@ -43,9 +44,7 @@ export default function MobileNav() {
         </nav>
         <div className="mt-6 flex flex-col gap-2">
           <Button variant="outline" asChild>
-            <Link href="/login" onClick={close}>
-              {t("signIn")}
-            </Link>
+            <AccountLink onClick={close} />
           </Button>
           <Button asChild>
             <Link href="/#contact" onClick={close}>

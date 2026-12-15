@@ -2,8 +2,8 @@
 
 import { ArrowLeft, Mail, Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
 
+import LocaleSwitcher from "@/components/layout/LocaleSwitcher";
 import Money from "@/components/common/Money";
 import ErrorState from "@/components/feedback/ErrorState";
 import FullPageLoader from "@/components/feedback/FullPageLoader";
@@ -37,22 +37,12 @@ function FacebookIcon({ label }: { label: string }) {
   );
 }
 
-/** A4 cash memo. Opens the print dialog automatically once the memo has loaded. */
+/** A4 cash memo, in the language on screen. The print button opens the print dialog. */
 export default function InvoicePrint() {
   const { formatDate } = useDateFormat();
   const t = useTranslations("invoicing.print");
   const id = useIdParam();
   const query = useInvoice(id);
-  const printed = useRef(false);
-
-  useEffect(() => {
-    if (query.data && !printed.current) {
-      printed.current = true;
-      // Let fonts and layout settle before opening the dialog.
-      const timer = window.setTimeout(() => window.print(), 300);
-      return () => window.clearTimeout(timer);
-    }
-  }, [query.data]);
 
   if (query.isPending) return <FullPageLoader />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
@@ -70,10 +60,13 @@ export default function InvoicePrint() {
             {t("back")}
           </Link>
         </Button>
-        <Button onClick={() => window.print()}>
-          <Printer />
-          {t("print")}
-        </Button>
+        <div className="flex items-center gap-2">
+          <LocaleSwitcher />
+          <Button onClick={() => window.print()}>
+            <Printer />
+            {t("print")}
+          </Button>
+        </div>
       </div>
 
       <article className="bg-background text-foreground mx-auto flex min-h-[297mm] w-full max-w-[210mm] flex-col p-[10mm] text-[13px] shadow-sm print:min-h-0 print:p-0 print:shadow-none">

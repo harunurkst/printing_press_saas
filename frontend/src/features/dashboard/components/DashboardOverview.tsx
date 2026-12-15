@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import Money from "@/components/common/Money";
 import ErrorState from "@/components/feedback/ErrorState";
 import TableSkeleton from "@/components/feedback/TableSkeleton";
+import { isHidden } from "@/components/layout/dashboard-nav";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -174,7 +175,7 @@ export default function DashboardOverview() {
       icon: BarChart3,
       label: t("reports"),
     },
-  ].filter((a) => can(a.permission));
+  ].filter((a) => can(a.permission) && !isHidden(a.href));
 
   return (
     <>

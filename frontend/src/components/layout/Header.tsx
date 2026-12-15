@@ -2,6 +2,7 @@ import { Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import AccountLink from "@/features/auth/components/AccountLink";
 import { Link } from "@/i18n/navigation";
 import { SITE_NAME } from "@/lib/constants";
 
@@ -33,7 +34,7 @@ export default function Header() {
         <div className="flex items-center gap-2">
           <LocaleSwitcher />
           <Button variant="ghost" className="hidden sm:inline-flex" asChild>
-            <Link href="/login">{t("signIn")}</Link>
+            <AccountLink />
           </Button>
           <Button className="hidden sm:inline-flex" asChild>
             <Link href="/#contact">{t("getQuote")}</Link>

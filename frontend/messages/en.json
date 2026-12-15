@@ -8,7 +8,8 @@
     "contact": "Contact",
     "signIn": "Sign in",
     "getQuote": "Get a quote",
-    "products": "Products"
+    "products": "Products",
+    "dashboard": "Dashboard"
   },
   "common": {
     "loading": "Loading...",
