@@ -447,7 +447,8 @@
       "deliveryDate": "Delivery:",
       "previousDue": "Previous due",
       "payable": "Total payable",
-      "previousMemos": "Previous due from memo:"
+      "previousMemos": "Previous due from memo:",
+      "fileName": "Memo {memo} - {name}"
     },
     "orderStatus": {
       "label": "Order status",

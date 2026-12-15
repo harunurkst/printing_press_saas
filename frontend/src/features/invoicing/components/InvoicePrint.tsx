@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Mail, Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useEffect } from "react";
 
 import LocaleSwitcher from "@/components/layout/LocaleSwitcher";
 import Money from "@/components/common/Money";
@@ -43,6 +44,13 @@ export default function InvoicePrint() {
   const t = useTranslations("invoicing.print");
   const id = useIdParam();
   const query = useInvoice(id);
+  const memo = query.data;
+  const fileName = memo && t("fileName", { memo: memo.memo_no, name: memo.customer.name });
+
+  // Browsers name a saved PDF after the page title.
+  useEffect(() => {
+    if (fileName) document.title = fileName;
+  }, [fileName]);
 
   if (query.isPending) return <FullPageLoader />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
