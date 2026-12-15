@@ -8,8 +8,8 @@ import Money from "@/components/common/Money";
 import ErrorState from "@/components/feedback/ErrorState";
 import FullPageLoader from "@/components/feedback/FullPageLoader";
 import { Button } from "@/components/ui/button";
-import { useSession } from "@/features/auth/components/SessionContext";
 import { Link } from "@/i18n/navigation";
+import { MEMO_DETAILS } from "@/lib/constants";
 import { useDateFormat } from "@/lib/dates";
 import { moneySign } from "@/lib/money";
 import { invoiceHref } from "@/features/invoicing/links";
@@ -17,15 +17,15 @@ import { invoiceHref } from "@/features/invoicing/links";
 import { useInvoice } from "../hooks/queries";
 import { useIdParam } from "../hooks/useIdParam";
 
-/** A labelled line of the customer block; stays an empty ruled line to fill in by hand. */
+/** A ruled line of the customer block; stays empty to fill in by hand. */
 function Blank({ label, children }: { label: string; children?: string }) {
   return (
-    <div className="flex gap-2">
-      <dt className="shrink-0">{label}</dt>
-      <dd className="border-muted-foreground flex-1 border-b border-dotted font-semibold">
+    <p className="flex w-3/4 gap-2">
+      <span className="shrink-0">{label}</span>
+      <span className="border-muted-foreground flex-1 border-b border-dotted font-semibold">
         {children}
-      </dd>
-    </div>
+      </span>
+    </p>
   );
 }
 
@@ -43,7 +43,6 @@ export default function InvoicePrint() {
   const { formatDate } = useDateFormat();
   const t = useTranslations("invoicing.print");
   const id = useIdParam();
-  const { organization } = useSession();
   const query = useInvoice(id);
   const printed = useRef(false);
 
@@ -82,7 +81,7 @@ export default function InvoicePrint() {
         {/* In print this is plain block flow: browsers break a stretched flex box wrongly across
             pages. The items area's minimum height puts the signature and contacts at the foot of an
             A4 sheet; a long memo runs on to the next page inside the same border. */}
-        <div className="border-foreground relative flex flex-1 flex-col rounded-2xl border-2 print:block">
+        <div className="border-foreground relative flex flex-1 flex-col border-2 print:block">
           {cancelled && (
             <div
               aria-hidden
@@ -92,56 +91,44 @@ export default function InvoicePrint() {
             </div>
           )}
 
-          <header className="border-foreground border-b-2 px-5 py-3 text-center">
+          <header className="px-5 pt-4 text-center">
             <h1 className="font-heading text-foreground text-[28px] leading-tight">
-              {organization.name}
+              {MEMO_DETAILS.name}
             </h1>
-            {organization.tagline && <p className="text-foreground">{organization.tagline}</p>}
+            <p className="text-[16px]">{MEMO_DETAILS.tagline}</p>
           </header>
 
-          <section className="border-foreground flex items-start justify-between gap-6 border-b-2 px-5 py-3">
-            <div>
-              {organization.proprietor && (
-                <p className="text-foreground text-[16px] font-semibold">
-                  {t("proprietor")} {organization.proprietor}
-                </p>
-              )}
-              {organization.address && (
-                <p className="text-foreground mt-1 text-[12px] whitespace-pre-line">
-                  {t("address")} {organization.address}
-                </p>
-              )}
-            </div>
-            <div className="shrink-0 text-right">
-              <p className="text-foreground">
-                {t("memoNo")} <span className="font-semibold tabular-nums">#{inv.memo_no}</span>
-              </p>
-              {inv.delivery_date && (
-                <p className="text-foreground">
-                  {t("deliveryDate")} {formatDate(inv.delivery_date)}
-                </p>
-              )}
-              {organization.phone && (
-                <p className="text-foreground mt-1 max-w-[95mm] text-[12px] tabular-nums">
-                  {organization.phone}
-                </p>
-              )}
-            </div>
+          <section className="grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-2 px-3 pt-6">
+            <p className="text-[18px] font-semibold">
+              {t("proprietor")} {MEMO_DETAILS.proprietor}
+            </p>
+            <p className="text-right text-[15px]">
+              {t("memoNo")} <span className="font-semibold tabular-nums">#{inv.memo_no}</span>
+            </p>
+            <p>
+              {t("address")} {MEMO_DETAILS.address}
+            </p>
+            <p className="text-right tabular-nums">{MEMO_DETAILS.phones}</p>
           </section>
 
-          <section className="border-foreground border-b-2 px-5 py-3">
-            <h2 className="text-muted-foreground text-center font-sans text-[12px] font-medium tracking-normal">
+          <section className="px-5 pt-6 text-[15px]">
+            <h2 className="text-center font-sans text-[13px] font-normal border border-foreground rounded-md tracking-normal">
               {t("customerInfo")}
             </h2>
-            <dl className="mt-2 grid grid-cols-2 gap-x-8 gap-y-3">
+            <div className="mt-3 grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-5">
               <Blank label={t("customer")}>{inv.customer.name}</Blank>
-              <Blank label={t("date")}>{formatDate(inv.date)}</Blank>
+              <p className="text-right">
+                {t("date")} <span className="font-semibold">{formatDate(inv.date)}</span>
+              </p>
               <Blank label={t("address")}>{inv.customer.address}</Blank>
-              <Blank label={t("mobile")}>{inv.customer.mobile}</Blank>
-            </dl>
+              <p className="text-right">
+                {t("mobile")}{" "}
+                <span className="font-semibold tabular-nums">{inv.customer.mobile}</span>
+              </p>
+            </div>
           </section>
 
-          <div className="flex-1 px-5 py-3 print:min-h-[168mm]">
+          <div className="flex-1 px-5 mt-4 py-3 print:min-h-[148mm]">
             <table className="w-full border-collapse">
               <thead>
                 <tr className="border-y border-foreground text-left">
@@ -181,6 +168,12 @@ export default function InvoicePrint() {
 
             <section className="mt-4 flex justify-between gap-8 break-inside-avoid">
               <div className="max-w-[55%] text-[12px]">
+                {inv.delivery_date && (
+                  <p>
+                    <span className="text-muted-foreground">{t("deliveryDate")}</span>{" "}
+                    {formatDate(inv.delivery_date)}
+                  </p>
+                )}
                 {inv.note && (
                   <p>
                     <span className="text-muted-foreground">{t("note")}</span> {inv.note}
@@ -229,23 +222,19 @@ export default function InvoicePrint() {
             </section>
           </div>
 
-          <footer className="border-foreground break-inside-avoid border-t-2 px-5 pt-10 pb-3 text-[12px]">
-            <p className="border-foreground w-48 border-t pt-1 text-center">
+          <footer className="break-inside-avoid px-3 pt-10 pb-3 text-[12px]">
+            <p className="border-foreground w-48 border-t pt-1 text-center text-[15px]">
               {t("sellerSignature")}
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-              {organization.email && (
-                <p className="text-foreground flex items-center gap-1.5 text-[12px]">
-                  <Mail role="img" aria-label={t("emailLabel")} className="size-4" />
-                  {organization.email}
-                </p>
-              )}
-              {organization.facebook && (
-                <p className="text-foreground ml-auto flex items-center gap-1.5 text-[12px]">
-                  <FacebookIcon label={t("facebookLabel")} />
-                  {organization.facebook}
-                </p>
-              )}
+              <p className="flex items-center gap-1.5">
+                <Mail role="img" aria-label={t("emailLabel")} className="size-4" />
+                {MEMO_DETAILS.email}
+              </p>
+              <p className="flex items-center gap-1.5">
+                <FacebookIcon label={t("facebookLabel")} />
+                {MEMO_DETAILS.facebook}
+              </p>
             </div>
           </footer>
         </div>

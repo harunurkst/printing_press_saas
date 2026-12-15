@@ -49,7 +49,7 @@ const toValues = (o: Values): Values => ({
   facebook: o.facebook,
 });
 
-/** The press's details, printed on every memo. */
+/** The press's details. The printed memo uses MEMO_DETAILS, not these. */
 export default function PressDetailsCard() {
   const t = useTranslations("settings.press");
   const { organization } = useSession();
