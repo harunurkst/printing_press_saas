@@ -65,7 +65,8 @@ al_karim_soft/
 ## 3. Core: tenancy, users, roles
 
 **Models**
-- `Organization`: name, address, phone, logo (for memo header), is_active.
+- `Organization`: name, address, phone, tagline, proprietor, email, facebook (memo header and
+  footer), logo (for memo header, not built yet), is_active.
 - `User` (custom, from day one): username/mobile login, name, `organization` FK, `role`, is_active.
   One user belongs to one organization (simple; revisit only if a person must work for two presses).
 - `TenantModel` (abstract): `organization` FK, `created_at`, `updated_at`, `created_by`.

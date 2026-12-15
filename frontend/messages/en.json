@@ -132,7 +132,8 @@
     "contact": {
       "title": "Have something to print?",
       "subtitle": "Bring your file, or just the idea. Tell us the size and quantity and we will give you a price.",
-      "whatsapp": "WhatsApp"
+      "whatsapp": "WhatsApp",
+      "address": "Lane in front of the Fire Service, Kushtia"
     }
   },
   "dashboard": {
@@ -214,7 +215,8 @@
       "phoneLength": "Phone numbers can be at most 100 characters in total",
       "gsm": "GSM must be a whole number like 80 or 300 (leave empty if not paper)",
       "adjustReason": "Enter why the count changed, like \"damaged\" or \"recount\"",
-      "beforeMemoDate": "Pick a date on or after the memo date"
+      "beforeMemoDate": "Pick a date on or after the memo date",
+      "email": "Enter a valid email address, like name@example.com"
     }
   },
   "invoicing": {
@@ -401,7 +403,6 @@
       "cashMemo": "Cash memo",
       "memoNo": "Memo no.",
       "date": "Date:",
-      "phone": "Phone: {phone}",
       "customer": "Name:",
       "mobile": "Mobile:",
       "address": "Address:",
@@ -416,10 +417,12 @@
       "paid": "Paid",
       "due": "Due",
       "cancelled": "Cancelled",
-      "customerSignature": "Customer's signature",
-      "authorizedSignature": "Authorized signature",
-      "thanks": "Thank you for your business.",
       "gsm": "GSM",
+      "proprietor": "Director:",
+      "customerInfo": "Customer info",
+      "sellerSignature": "Seller's signature",
+      "emailLabel": "Email",
+      "facebookLabel": "Facebook",
       "sectionColumn": "Section",
       "deliveryDate": "Delivery:",
       "paymentDueDate": "Pay by {date}"
@@ -537,14 +540,18 @@
     },
     "press": {
       "title": "Press details",
-      "description": "Printed at the top of every memo.",
+      "description": "Printed on every memo. Blank fields are left off.",
       "name": "Press name",
       "phone": "Phone numbers",
       "address": "Address",
       "addressHint": "Each line prints on its own line.",
       "save": "Save",
       "undo": "Undo changes",
-      "saved": "Press details saved; new prints use them"
+      "saved": "Press details saved; new prints use them",
+      "tagline": "Tagline",
+      "proprietor": "Director / proprietor",
+      "email": "Email",
+      "facebook": "Facebook page"
     }
   },
   "users": {

@@ -24,22 +24,39 @@ const schema = z.object({
   name: z.string().trim().min(1, { error: "validation.required" }).max(200),
   address: z.string().trim().max(1000),
   phone: z.string().trim().max(100, { error: "validation.phoneLength" }),
+  tagline: z.string().trim().max(200),
+  proprietor: z.string().trim().max(200),
+  email: z.union([z.literal(""), z.email()], { error: "validation.email" }),
+  facebook: z.string().trim().max(200),
 });
 type Values = z.infer<typeof schema>;
-const FIELDS = ["name", "address", "phone"];
+const FIELDS = Object.keys(schema.shape);
+// The one-line fields after name and phone, in the order they are laid out.
+const EXTRA_FIELDS = [
+  { name: "tagline", type: "text" },
+  { name: "proprietor", type: "text" },
+  { name: "email", type: "email" },
+  { name: "facebook", type: "text" },
+] as const;
 
-/** The press's name, address and phone, printed at the top of every memo. */
+const toValues = (o: Values): Values => ({
+  name: o.name,
+  address: o.address,
+  phone: o.phone,
+  tagline: o.tagline,
+  proprietor: o.proprietor,
+  email: o.email,
+  facebook: o.facebook,
+});
+
+/** The press's details, printed on every memo. */
 export default function PressDetailsCard() {
   const t = useTranslations("settings.press");
   const { organization } = useSession();
   const mutation = useUpdateOrganization();
   const { register, handleSubmit, setError, reset, formState } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: organization.name,
-      address: organization.address,
-      phone: organization.phone,
-    },
+    defaultValues: toValues(organization),
   });
   const serverErrors = useServerErrors(setError, FIELDS);
 
@@ -47,7 +64,7 @@ export default function PressDetailsCard() {
     serverErrors.clear();
     try {
       const saved = await mutation.mutateAsync(values);
-      reset({ name: saved.name, address: saved.address, phone: saved.phone }); // clean form
+      reset(toValues(saved)); // clean form
       toast.success(t("saved"));
     } catch (error) {
       serverErrors.show(error);
@@ -82,6 +99,18 @@ export default function PressDetailsCard() {
               />
               <FieldErrorText message={formState.errors.phone?.message} />
             </Field>
+            {EXTRA_FIELDS.map(({ name, type }) => (
+              <Field key={name} data-invalid={!!formState.errors[name]}>
+                <FieldLabel htmlFor={`press-${name}`}>{t(name)}</FieldLabel>
+                <Input
+                  id={`press-${name}`}
+                  type={type}
+                  {...register(name)}
+                  aria-invalid={!!formState.errors[name]}
+                />
+                <FieldErrorText message={formState.errors[name]?.message} />
+              </Field>
+            ))}
             <Field data-invalid={!!formState.errors.address} className="md:col-span-2">
               <FieldLabel htmlFor="press-address">{t("address")}</FieldLabel>
               <Textarea id="press-address" rows={3} {...register("address")} />

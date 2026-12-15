@@ -13,7 +13,16 @@ class LoginSerializer(serializers.Serializer):
 class OrganizationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Organization
-        fields = ["id", "name", "address", "phone"]
+        fields = [
+            "id",
+            "name",
+            "address",
+            "phone",
+            "tagline",
+            "proprietor",
+            "email",
+            "facebook",
+        ]
 
 
 class MeSerializer(serializers.ModelSerializer):

@@ -11,6 +11,11 @@ class Organization(models.Model):
     address = models.TextField(blank=True)
     # Free text printed on memos; may hold several numbers, e.g. "01711-000000, 02-9661234".
     phone = models.CharField(max_length=100, blank=True)
+    # The rest of the memo header and footer; a blank one is left off the print.
+    tagline = models.CharField(max_length=200, blank=True)
+    proprietor = models.CharField(max_length=200, blank=True)
+    email = models.EmailField(blank=True)
+    facebook = models.CharField(max_length=200, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
