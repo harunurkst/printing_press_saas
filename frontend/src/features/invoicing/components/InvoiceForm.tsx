@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Printer, Save } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { useEffect, useRef, useState } from "react";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import FieldErrorText from "@/components/forms/FieldErrorText";
@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "@/i18n/navigation";
 import { todayInDhaka } from "@/lib/dates";
+import { normalizeMobile } from "@/lib/mobile";
 import { useServerErrors } from "@/hooks/useServerErrors";
 import { invoiceHref, invoicePrintHref } from "@/features/invoicing/links";
 
@@ -26,11 +27,12 @@ import {
   INVOICE_FORM_FIELDS,
   INVOICE_SERVER_FIELDS,
   fromInvoice,
-  invoiceFormSchema,
+  makeInvoiceFormSchema,
   toCreateInput,
   toUpdateInput,
   type InvoiceFormValues,
 } from "../schemas/invoiceForm";
+import { useOpenDues } from "../hooks/useOpenDues";
 import type { InvoiceDetail } from "../types";
 
 import CustomerFields from "./CustomerFields";
@@ -69,12 +71,18 @@ export default function InvoiceForm({ invoice, initialMobile }: Props) {
   const update = useUpdateInvoice(invoice?.id ?? 0);
   const printAfterSave = useRef(false);
 
+  // The mobile is inside the form, but the form's rules depend on that customer's dues.
+  const [typedMobile, setTypedMobile] = useState(invoice ? "" : (initialMobile ?? ""));
+  const dues = useOpenDues(isEdit ? null : normalizeMobile(typedMobile));
+
   const form = useForm<InvoiceFormValues>({
-    resolver: zodResolver(invoiceFormSchema),
+    resolver: zodResolver(makeInvoiceFormSchema(dues.cents)),
     defaultValues: invoice ? fromInvoice(invoice) : emptyValues(initialMobile),
     mode: "onTouched",
   });
   const { register, handleSubmit, setError, getValues, setValue, formState } = form;
+  const mobileValue = useWatch({ control: form.control, name: "mobile" });
+  if (mobileValue !== typedMobile) setTypedMobile(mobileValue);
   const serverErrors = useServerErrors(setError, INVOICE_FORM_FIELDS, INVOICE_SERVER_FIELDS);
 
   // Inactive sections stay listed only where an existing line already uses them.
@@ -166,7 +174,7 @@ export default function InvoiceForm({ invoice, initialMobile }: Props) {
             <FieldLabel htmlFor="note">{t("note")}</FieldLabel>
             <Textarea id="note" rows={4} {...register("note")} placeholder={t("notePlaceholder")} />
           </Field>
-          <InvoiceTotalsPanel showAdvance={!isEdit} paid={invoice?.paid} />
+          <InvoiceTotalsPanel showAdvance={!isEdit} paid={invoice?.paid} dues={dues} />
         </div>
 
         <div className="bg-background/95 sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 backdrop-blur md:-mx-6 md:px-6">

@@ -1,17 +1,22 @@
 from decimal import Decimal
+from typing import Any
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models.functions import Lower
 from rest_framework import serializers
 
 from core.validators import normalize_mobile
+from invoicing import services
 from invoicing.models import (
+    ZERO,
     Customer,
+    DueDateChange,
     Invoice,
     InvoiceItem,
     InvoiceStatus,
     OrderStatus,
     Payment,
+    PaymentKind,
     PaymentMethod,
     Section,
 )
@@ -64,11 +69,23 @@ class CustomerSerializer(serializers.ModelSerializer):
         return mobile
 
 
+class OpenMemoSerializer(serializers.ModelSerializer):
+    due = money(read_only=True)
+
+    class Meta:
+        model = Invoice
+        fields = ["id", "memo_no", "date", "due"]
+
+
 class CustomerDetailSerializer(CustomerSerializer):
     total_due = money(read_only=True)
+    open_memos = serializers.SerializerMethodField()
 
     class Meta(CustomerSerializer.Meta):
-        fields = [*CustomerSerializer.Meta.fields, "total_due"]
+        fields = [*CustomerSerializer.Meta.fields, "total_due", "open_memos"]
+
+    def get_open_memos(self, customer: Customer) -> Any:
+        return OpenMemoSerializer(services.open_memos(customer), many=True).data
 
 
 # --- invoice output ------------------------------------------------------------------------
@@ -133,16 +150,74 @@ class InvoiceItemSerializer(serializers.ModelSerializer):
 
 class PaymentSerializer(serializers.ModelSerializer):
     received_by = serializers.CharField(source="created_by.username", read_only=True)
+    collected_on_memo = serializers.IntegerField(
+        source="collected_on.memo_no", read_only=True, default=None
+    )
 
     class Meta:
         model = Payment
-        fields = ["id", "kind", "amount", "method", "paid_at", "note", "received_by"]
+        fields = [
+            "id",
+            "kind",
+            "amount",
+            "method",
+            "paid_at",
+            "note",
+            "received_by",
+            "collected_on_memo",
+        ]
+
+
+class DueDateChangeSerializer(serializers.ModelSerializer):
+    changed_by = serializers.CharField(source="created_by.username", read_only=True)
+    changed_at = serializers.DateTimeField(source="created_at", read_only=True)
+
+    class Meta:
+        model = DueDateChange
+        fields = ["id", "old_date", "new_date", "changed_at", "changed_by"]
+
+
+def payment_history(invoice: Invoice) -> list[dict]:
+    """Every payment taken on or for this memo, oldest first.
+
+    `remaining_due` is this memo's due after that payment (against its current total).
+    `for_memo` marks money taken here that paid off an older memo, which leaves this due as is.
+    """
+    own = list(invoice.payments.all())
+    rows = sorted([*own, *invoice.collections.all()], key=lambda p: (p.paid_at, p.pk))
+    remaining = invoice.total
+    history = []
+    for payment in rows:
+        for_memo = None if payment.invoice_id == invoice.pk else payment.invoice.memo_no
+        if for_memo is None:
+            refund = payment.kind == PaymentKind.REFUND
+            remaining += payment.amount if refund else -payment.amount
+        history.append(
+            {
+                **PaymentSerializer(payment).data,
+                "for_memo": for_memo,
+                "remaining_due": None if for_memo else money().to_representation(remaining),
+            }
+        )
+    return history
+
+
+class PreviousMemoSerializer(serializers.ModelSerializer):
+    """Expects memos from services.previous_memos()."""
+
+    carried = money(read_only=True)
+    due = money(read_only=True)
+
+    class Meta:
+        model = Invoice
+        fields = ["id", "memo_no", "date", "carried", "due"]
 
 
 class InvoiceDetailSerializer(InvoiceListSerializer):
     customer = serializers.SerializerMethodField()
     items = InvoiceItemSerializer(many=True, read_only=True)
-    payments = PaymentSerializer(many=True, read_only=True)
+    payments = serializers.SerializerMethodField()
+    due_date_changes = DueDateChangeSerializer(many=True, read_only=True)
     created_by = serializers.CharField(source="created_by.username", read_only=True)
     cancelled_by = serializers.CharField(
         source="cancelled_by.username", read_only=True, default=None
@@ -163,6 +238,7 @@ class InvoiceDetailSerializer(InvoiceListSerializer):
             "due",
             "payment_status",
             "payments",
+            "due_date_changes",
             "status",
             "order_status",
             "delivery_date",
@@ -174,6 +250,28 @@ class InvoiceDetailSerializer(InvoiceListSerializer):
             "created_by",
             "created_at",
         ]
+
+    def to_representation(self, invoice: Invoice) -> dict:
+        data = super().to_representation(invoice)
+        memos = services.previous_memos(invoice)
+        previous = sum((m.carried for m in memos), ZERO)  # type: ignore[attr-defined]
+        unpaid = sum((m.due for m in memos), ZERO)  # type: ignore[attr-defined]
+        paid: Decimal = invoice.paid  # type: ignore[attr-defined]
+        due: Decimal = invoice.due  # type: ignore[attr-defined]
+        amount = money().to_representation
+        return {
+            **data,
+            "previous_memos": PreviousMemoSerializer(memos, many=True).data,
+            "previous_due": amount(previous),
+            # This memo plus what was brought forward, what has been taken towards that, and
+            # what is still to collect.
+            "payable": amount(invoice.total + previous),
+            "received": amount(paid + previous - unpaid),
+            "balance": amount(due + unpaid),
+        }
+
+    def get_payments(self, invoice: Invoice) -> list[dict]:
+        return payment_history(invoice)
 
     def get_customer(self, invoice: Invoice) -> dict:
         # The snapshot taken when the memo was issued, not the customer's current details.
@@ -255,6 +353,11 @@ class PaymentCreateSerializer(serializers.Serializer):
     amount = money(min_value=Decimal("0.01"))
     method = serializers.ChoiceField(PaymentMethod.choices)
     note = serializers.CharField(required=False, allow_blank=True, default="", max_length=255)
+    next_due_date = serializers.DateField(required=False, allow_null=True, default=None)
+
+
+class PaymentDueDateSerializer(serializers.Serializer):
+    payment_due_date = serializers.DateField(allow_null=True)
 
 
 class OrderStatusSerializer(serializers.Serializer):

@@ -15,6 +15,7 @@ from core.validators import normalize_mobile
 from invoicing.models import (
     ZERO,
     Customer,
+    DueDateChange,
     Invoice,
     InvoiceItem,
     InvoiceStatus,
@@ -140,6 +141,7 @@ def _record_payment(
     method: str,
     note: str = "",
     kind: str = PaymentKind.PAYMENT,
+    collected_on: Invoice | None = None,
 ) -> Payment:
     return Payment.objects.create(
         organization=org,
@@ -149,7 +151,83 @@ def _record_payment(
         amount=amount,
         method=method,
         note=note,
+        collected_on=collected_on,
     )
+
+
+def _older_memos(invoice: Invoice):
+    """The same customer's active memos issued before this one, oldest first."""
+    return Invoice.objects.filter(
+        organization_id=invoice.organization_id,
+        customer_id=invoice.customer_id,
+        status=InvoiceStatus.ACTIVE,
+        memo_no__lt=invoice.memo_no,
+    ).order_by("memo_no")
+
+
+def _lock_older_dues(invoice: Invoice) -> list[tuple[Invoice, Decimal]]:
+    """Row-lock the older memos and return those still unpaid, with what each one owes.
+
+    Always locked oldest first, so two payments for one customer can't deadlock.
+    """
+    ids = [memo.pk for memo in _older_memos(invoice).select_for_update()]
+    # Balances are read after the locks are held, so they include anything just committed.
+    unpaid = Invoice.objects.with_balance().filter(pk__in=ids, due__gt=0).order_by("memo_no")
+    return [(memo, memo.due) for memo in unpaid]
+
+
+def _pay_oldest_first(
+    org: Organization,
+    user: User,
+    invoice: Invoice,
+    dues: list[tuple[Invoice, Decimal]],
+    *,
+    amount: Decimal,
+    method: str,
+    note: str,
+) -> Payment:
+    """Split `amount` over `dues` in order. Money for an older memo records `invoice` as the
+    memo it was collected on, so both memos show where it went."""
+    payments = []
+    for memo, owed in dues:
+        part = min(amount, owed)
+        if part <= 0:
+            continue
+        payments.append(
+            _record_payment(
+                org,
+                user,
+                memo,
+                amount=part,
+                method=method,
+                note=note,
+                collected_on=None if memo.pk == invoice.pk else invoice,
+            )
+        )
+        amount -= part
+    return payments[-1]
+
+
+def previous_memos(invoice: Invoice) -> list[Invoice]:
+    """Older dues shown on a memo. Derived from payments, nothing is stored or re-billed.
+
+    Each returned memo has `due` (unpaid now) and `carried` (what this memo brought forward:
+    `due` plus what was collected on this memo), so a paid-off amount still adds up in print.
+    """
+    if invoice.status != InvoiceStatus.ACTIVE:
+        return []
+    collected = dict(
+        Payment.objects.filter(collected_on=invoice)
+        .values_list("invoice_id")
+        .annotate(s=Sum(signed_amount()))
+        .order_by()
+    )
+    memos = []
+    for memo in _older_memos(invoice).with_balance():
+        memo.carried = memo.due + collected.get(memo.pk, ZERO)
+        if memo.carried > 0:
+            memos.append(memo)
+    return memos
 
 
 @transaction.atomic
@@ -173,8 +251,6 @@ def create_invoice(
     rows, subtotal = _build_items(org, items)
     _check_discount(discount, subtotal)
     total = subtotal - discount
-    if advance < 0 or advance > total:
-        raise BusinessError("Advance must be between 0 and the memo total.", field="advance")
 
     # Serialize memo numbering per organization. FOR NO KEY UPDATE doesn't block other
     # transactions inserting rows that reference this organization.
@@ -201,8 +277,25 @@ def create_invoice(
     for row in rows:
         row.invoice = invoice
     InvoiceItem.objects.bulk_create(rows)
+
+    # Raising here rolls the whole memo back.
+    dues = _lock_older_dues(invoice)
+    payable = total + sum((owed for _, owed in dues), ZERO)
+    if advance < 0 or advance > payable:
+        raise BusinessError(
+            f"Advance must be between 0 and {payable} (this memo plus previous due).",
+            field="advance",
+        )
     if advance > 0:
-        _record_payment(org, user, invoice, amount=advance, method=advance_method, note="Advance")
+        _pay_oldest_first(
+            org,
+            user,
+            invoice,
+            [*dues, (invoice, total)],
+            amount=advance,
+            method=advance_method,
+            note="Advance",
+        )
     return invoice
 
 
@@ -229,8 +322,8 @@ def update_invoice(
     if total < paid:
         raise BusinessError(f"Total cannot be less than the {paid} already paid.", field="items")
 
-    invoice.date = date
-    invoice.delivery_date, invoice.payment_due_date = delivery_date, payment_due_date
+    invoice.date, invoice.delivery_date = date, delivery_date
+    _change_due_date(org, user, invoice, payment_due_date)
     invoice.subtotal, invoice.discount, invoice.total = subtotal, discount, total
     invoice.note = note.strip()
     invoice.save()
@@ -238,6 +331,40 @@ def update_invoice(
     for row in rows:
         row.invoice = invoice
     InvoiceItem.objects.bulk_create(rows)
+    return invoice
+
+
+def _change_due_date(org: Organization, user: User, invoice: Invoice, date: Date | None) -> None:
+    """Set the promised payment date and keep the old one in the memo's history."""
+    if date == invoice.payment_due_date:
+        return
+    DueDateChange.objects.create(
+        organization=org,
+        created_by=user,
+        invoice=invoice,
+        old_date=invoice.payment_due_date,
+        new_date=date,
+    )
+    invoice.payment_due_date = date
+    invoice.save(update_fields=["payment_due_date", "updated_at"])
+
+
+def _check_next_due_date(invoice: Invoice, date: Date | None, field: str) -> None:
+    # An old promise may stay as it is; a new one is for today or later.
+    if date and date != invoice.payment_due_date and date < timezone.localdate():
+        raise BusinessError("The next payment date cannot be in the past.", field=field)
+
+
+@transaction.atomic
+def set_payment_due_date(
+    org: Organization, user: User, invoice_id: int, *, date: Date | None
+) -> Invoice:
+    """The customer promised another day for what is left (None = no date agreed)."""
+    invoice = _locked_invoice(org, invoice_id)
+    if invoice.total - _paid(invoice) <= 0:
+        raise BusinessError("This memo is fully paid, so it needs no payment date.")
+    _check_next_due_date(invoice, date, "payment_due_date")
+    _change_due_date(org, user, invoice, date)
     return invoice
 
 
@@ -259,14 +386,28 @@ def add_payment(
     amount: Decimal,
     method: str,
     note: str = "",
+    next_due_date: Date | None = None,
 ) -> Payment:
+    """Take money on a memo. The customer's older dues are paid first, then this memo.
+
+    `next_due_date` is when the rest is promised; None keeps the current date, and it is
+    ignored when nothing is left to pay.
+    """
+    target = Invoice.objects.get(organization=org, pk=invoice_id)
+    dues = _lock_older_dues(target)  # before the memo itself: locks go oldest first
     invoice = _locked_invoice(org, invoice_id)  # lock => concurrent payments can't overpay
     if amount <= 0:
         raise BusinessError("Amount must be more than 0.", field="amount")
-    due = invoice.total - _paid(invoice)
-    if amount > due:
-        raise BusinessError(f"Amount cannot be more than the due ({due}).", field="amount")
-    return _record_payment(org, user, invoice, amount=amount, method=method, note=note.strip())
+    dues.append((invoice, invoice.total - _paid(invoice)))
+    payable = sum((owed for _, owed in dues), ZERO)
+    if amount > payable:
+        raise BusinessError(f"Amount cannot be more than the due ({payable}).", field="amount")
+    if next_due_date and amount < payable:
+        _check_next_due_date(invoice, next_due_date, "next_due_date")
+        _change_due_date(org, user, invoice, next_due_date)
+    return _pay_oldest_first(
+        org, user, invoice, dues, amount=amount, method=method, note=note.strip()
+    )
 
 
 @transaction.atomic
@@ -313,6 +454,15 @@ def outstanding_due(org: Organization, **invoice_filters) -> Decimal:
         Payment.objects.filter(invoice__in=invoices).aggregate(s=Sum(signed_amount()))["s"] or ZERO
     )
     return billed - paid
+
+
+def open_memos(customer: Customer):
+    """The customer's unpaid memos, oldest first: what a new memo would carry forward."""
+    return (
+        Invoice.objects.with_balance()
+        .filter(customer=customer, status=InvoiceStatus.ACTIVE, due__gt=0)
+        .order_by("memo_no")
+    )
 
 
 def customer_due(customer: Customer) -> Decimal:

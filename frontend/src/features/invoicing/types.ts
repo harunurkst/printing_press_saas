@@ -20,7 +20,13 @@ export type Customer = {
   created_at: string;
 };
 
-export type CustomerDetail = Customer & { total_due: string };
+/** An unpaid memo, which the customer's next memo carries forward. */
+export type OpenMemo = { id: number; memo_no: number; date: string; due: string };
+
+/** An older memo shown on a newer one: what it brought forward and what is still unpaid. */
+export type PreviousMemo = OpenMemo & { carried: string };
+
+export type CustomerDetail = Customer & { total_due: string; open_memos: OpenMemo[] };
 
 export type InvoiceListItem = {
   id: number;
@@ -59,6 +65,21 @@ export type Payment = {
   paid_at: string;
   note: string;
   received_by: string;
+  /** Set when the money was taken on a newer memo and paid off this one. */
+  collected_on_memo: number | null;
+  /** Set when the money was taken on this memo but paid off an older one. */
+  for_memo: number | null;
+  /** This memo's due after the payment; null when it went to an older memo. */
+  remaining_due: string | null;
+};
+
+/** One change of the promised payment date. */
+export type DueDateChange = {
+  id: number;
+  old_date: string | null;
+  new_date: string | null;
+  changed_at: string;
+  changed_by: string;
 };
 
 export type InvoiceDetail = {
@@ -75,6 +96,16 @@ export type InvoiceDetail = {
   due: string;
   payment_status: PaymentStatus;
   payments: Payment[];
+  due_date_changes: DueDateChange[];
+  /** Older unpaid memos of this customer, oldest first. */
+  previous_memos: PreviousMemo[];
+  previous_due: string;
+  /** total + previous_due */
+  payable: string;
+  /** Money taken towards `payable`. */
+  received: string;
+  /** Still to collect: this memo's due plus the older ones'. */
+  balance: string;
   status: InvoiceStatus;
   order_status: OrderStatus;
   delivery_date: string | null;

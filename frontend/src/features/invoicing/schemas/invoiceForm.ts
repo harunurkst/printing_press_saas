@@ -31,34 +31,38 @@ export const itemSchema = z.object({
   unitPrice: amountField,
 });
 
-export const invoiceFormSchema = z
-  .object({
-    mobile: mobileField,
-    name: z.string().trim().max(200),
-    address: z.string().trim().max(1000),
-    date: isoDateField,
-    deliveryDate: optionalDate,
-    paymentDueDate: optionalDate,
-    items: z.array(itemSchema).min(1, { error: "validation.items" }).max(100),
-    discount: optionalAmount,
-    advance: optionalAmount,
-    advanceMethod: z.enum(PAYMENT_METHODS),
-    note: z.string().max(2000),
-  })
-  .superRefine((v, ctx) => {
-    for (const field of ["deliveryDate", "paymentDueDate"] as const) {
-      if (v[field] && v[field] < v.date) {
-        ctx.addIssue({ code: "custom", path: [field], message: "validation.beforeMemoDate" });
+/** `previousDueCents`: the customer's older unpaid memos, which an advance may also pay. */
+export const makeInvoiceFormSchema = (previousDueCents: bigint) =>
+  z
+    .object({
+      mobile: mobileField,
+      name: z.string().trim().max(200),
+      address: z.string().trim().max(1000),
+      date: isoDateField,
+      deliveryDate: optionalDate,
+      paymentDueDate: optionalDate,
+      items: z.array(itemSchema).min(1, { error: "validation.items" }).max(100),
+      discount: optionalAmount,
+      advance: optionalAmount,
+      advanceMethod: z.enum(PAYMENT_METHODS),
+      note: z.string().max(2000),
+    })
+    .superRefine((v, ctx) => {
+      for (const field of ["deliveryDate", "paymentDueDate"] as const) {
+        if (v[field] && v[field] < v.date) {
+          ctx.addIssue({ code: "custom", path: [field], message: "validation.beforeMemoDate" });
+        }
       }
-    }
-    const { subtotal, total } = invoiceTotals(v.items, v.discount, v.advance);
-    if ((toCents(v.discount) ?? 0n) > subtotal) {
-      ctx.addIssue({ code: "custom", path: ["discount"], message: "validation.discountTooHigh" });
-    }
-    if ((toCents(v.advance) ?? 0n) > total) {
-      ctx.addIssue({ code: "custom", path: ["advance"], message: "validation.advanceTooHigh" });
-    }
-  });
+      const { subtotal, total } = invoiceTotals(v.items, v.discount, v.advance);
+      if ((toCents(v.discount) ?? 0n) > subtotal) {
+        ctx.addIssue({ code: "custom", path: ["discount"], message: "validation.discountTooHigh" });
+      }
+      if ((toCents(v.advance) ?? 0n) > total + previousDueCents) {
+        ctx.addIssue({ code: "custom", path: ["advance"], message: "validation.advanceTooHigh" });
+      }
+    });
+
+export const invoiceFormSchema = makeInvoiceFormSchema(0n);
 
 export type InvoiceFormValues = z.infer<typeof invoiceFormSchema>;
 export type InvoiceItemValues = z.infer<typeof itemSchema>;

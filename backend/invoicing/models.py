@@ -182,6 +182,10 @@ class Payment(TenantModel):
     method = models.CharField(max_length=10, choices=PaymentMethod.choices)
     paid_at = models.DateTimeField(default=timezone.now)
     note = models.CharField(max_length=255, blank=True)
+    # Set when the money was taken on a newer memo but paid off this older one.
+    collected_on = models.ForeignKey(
+        Invoice, on_delete=models.PROTECT, null=True, blank=True, related_name="collections"
+    )
 
     class Meta:
         ordering = ["paid_at", "id"]
@@ -189,3 +193,17 @@ class Payment(TenantModel):
             models.CheckConstraint(condition=Q(amount__gt=0), name="payment_amount_gt_0")
         ]
         indexes = [models.Index(fields=["organization", "paid_at"])]
+
+
+class DueDateChange(TenantModel):
+    """One change of a memo's promised payment date. `created_by`/`created_at` say who and when."""
+
+    invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="due_date_changes")
+    old_date = models.DateField(null=True, blank=True)
+    new_date = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.old_date} -> {self.new_date}"

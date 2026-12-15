@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, CreditCard, FileQuestion, Pencil, Printer } from "lucide-react";
+import { Ban, CalendarClock, CreditCard, FileQuestion, Pencil, Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -23,15 +23,16 @@ import {
 } from "@/components/ui/table";
 import Can from "@/features/rbac/components/Can";
 import { Link } from "@/i18n/navigation";
-import { useDateFormat } from "@/lib/dates";
+import { todayInDhaka, useDateFormat } from "@/lib/dates";
 import { PERMISSIONS } from "@/lib/rbac/permissions";
-import { customerHref, invoicePrintHref } from "@/features/invoicing/links";
+import { customerHref, invoiceHref, invoicePrintHref } from "@/features/invoicing/links";
 import { moneySign } from "@/lib/money";
 
 import { useInvoice } from "../hooks/queries";
 import { useIdParam } from "../hooks/useIdParam";
 
 import CancelInvoiceDialog from "./CancelInvoiceDialog";
+import DueDateDialog from "./DueDateDialog";
 import OrderStatusBadge from "./OrderStatusBadge";
 import OrderStatusSelect from "./OrderStatusSelect";
 import PaymentDialog from "./PaymentDialog";
@@ -53,6 +54,7 @@ export default function InvoiceDetailView() {
   const id = useIdParam();
   const query = useInvoice(id);
   const [paying, setPaying] = useState(false);
+  const [changingDate, setChangingDate] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
   if (id === null || query.error?.statusCode === 404) {
@@ -63,7 +65,11 @@ export default function InvoiceDetailView() {
 
   const inv = query.data;
   const active = inv.status === "active";
-  const hasDue = moneySign(inv.due) > 0;
+  const hasDue = moneySign(inv.balance) > 0; // this memo or an older one
+  const hasPrevious = inv.previous_memos.length > 0;
+  const ownDue = active && moneySign(inv.due) > 0;
+  const overdue = inv.payment_due_date !== null && inv.payment_due_date < todayInDhaka();
+  const paymentCount = inv.payments.filter((p) => p.kind === "payment").length;
   const showGsm = inv.items.some((i) => i.gsm !== null); // no empty column for non-paper work
   const labelSpan = showGsm ? 6 : 5;
 
@@ -156,9 +162,6 @@ export default function InvoiceDetailView() {
                 <Info label={t("deliveryDate")}>
                   {inv.delivery_date ? formatDate(inv.delivery_date) : "—"}
                 </Info>
-                <Info label={t("paymentDueDate")}>
-                  {inv.payment_due_date ? formatDate(inv.payment_due_date) : "—"}
-                </Info>
                 {inv.customer.address && <Info label={t("address")}>{inv.customer.address}</Info>}
                 {inv.note && <Info label={t("note")}>{inv.note}</Info>}
               </dl>
@@ -238,20 +241,59 @@ export default function InvoiceDetailView() {
                 <span className="text-muted-foreground">{t("total")}</span>
                 <Money value={inv.total} />
               </div>
+              {hasPrevious && (
+                <>
+                  {inv.previous_memos.map((m) => (
+                    <div key={m.id} className="flex justify-between text-sm">
+                      <Link href={invoiceHref(m.id)} className="text-muted-foreground underline">
+                        {t("previousDue", { memo: m.memo_no })}
+                      </Link>
+                      <Money value={m.carried} />
+                    </div>
+                  ))}
+                  <div className="flex justify-between border-t pt-2 text-sm font-medium">
+                    <span>{t("payable")}</span>
+                    <Money value={inv.payable} />
+                  </div>
+                </>
+              )}
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">{t("paid")}</span>
-                <Money value={inv.paid} />
+                <Money value={inv.received} />
               </div>
               <div className="flex justify-between border-t pt-2 text-lg font-semibold">
                 <span>{t("due")}</span>
-                <Money value={inv.due} className={hasDue && active ? "text-error" : undefined} />
+                <Money
+                  value={inv.balance}
+                  className={hasDue && active ? "text-error" : undefined}
+                />
               </div>
+              {ownDue && (
+                <div className="flex items-center justify-between gap-2 border-t pt-2 text-sm">
+                  <div>
+                    <div className="text-muted-foreground text-xs">{t("paymentDueDate")}</div>
+                    <div className={overdue ? "text-error font-medium" : "font-medium"}>
+                      {inv.payment_due_date ? formatDate(inv.payment_due_date) : t("noDueDate")}
+                      {overdue && ` · ${t("overdue")}`}
+                    </div>
+                  </div>
+                  <Can permission={PERMISSIONS.INVOICE_PAY}>
+                    <Button variant="outline" size="sm" onClick={() => setChangingDate(true)}>
+                      <CalendarClock />
+                      {t(inv.payment_due_date ? "changeDueDate" : "setDueDate")}
+                    </Button>
+                  </Can>
+                </div>
+              )}
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">{t("payments")}</CardTitle>
+              <CardTitle className="text-base">
+                {t("payments")}
+                {paymentCount > 0 && ` (${paymentCount})`}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               {inv.payments.length === 0 ? (
@@ -268,7 +310,20 @@ export default function InvoiceDetailView() {
                         <div className="text-muted-foreground text-xs">
                           {formatDateTime(p.paid_at)} · {p.received_by}
                           {p.note && ` · ${p.note}`}
+                          {p.collected_on_memo !== null &&
+                            p.for_memo === null &&
+                            ` · ${t("collectedOn", { memo: p.collected_on_memo })}`}
                         </div>
+                        {p.for_memo !== null && (
+                          <div className="text-muted-foreground text-xs">
+                            {t("paidOlder", { memo: p.for_memo })}
+                          </div>
+                        )}
+                        {p.kind === "payment" && p.remaining_due !== null && (
+                          <div className="text-xs">
+                            {t("remainingDue")} <Money value={p.remaining_due} />
+                          </div>
+                        )}
                       </div>
                       <Money
                         value={p.kind === "refund" ? `-${p.amount}` : p.amount}
@@ -280,10 +335,36 @@ export default function InvoiceDetailView() {
               )}
             </CardContent>
           </Card>
+
+          {inv.due_date_changes.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">{t("dueDateHistory")}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="divide-y">
+                  {inv.due_date_changes.map((c) => (
+                    <li key={c.id} className="py-2 text-sm">
+                      <div>
+                        {c.old_date ? formatDate(c.old_date) : t("noDueDate")} →{" "}
+                        <span className="font-medium">
+                          {c.new_date ? formatDate(c.new_date) : t("noDueDate")}
+                        </span>
+                      </div>
+                      <div className="text-muted-foreground text-xs">
+                        {formatDateTime(c.changed_at)} · {c.changed_by}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
 
       {active && <PaymentDialog invoice={inv} open={paying} onOpenChange={setPaying} />}
+      {ownDue && <DueDateDialog invoice={inv} open={changingDate} onOpenChange={setChangingDate} />}
       {active && (
         <CancelInvoiceDialog invoice={inv} open={cancelling} onOpenChange={setCancelling} />
       )}

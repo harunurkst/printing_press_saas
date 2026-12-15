@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -20,23 +20,26 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { centsToAmount, toCents } from "@/lib/money";
+import { todayInDhaka } from "@/lib/dates";
+import { centsToAmount, moneySign, toCents } from "@/lib/money";
 import { positiveAmountField } from "@/lib/validation";
 
-import { useAddPayment } from "../hooks/queries";
+import { useAddPayment, useInvoice } from "../hooks/queries";
+import { nextDueDateField } from "../schemas/nextDueDate";
 import { PAYMENT_METHODS, type InvoiceDetail } from "../types";
 
 import PaymentMethodSelect from "./PaymentMethodSelect";
 
-function makeSchema(dueCents: bigint) {
+function makeSchema(balanceCents: bigint, today: string) {
   return z.object({
-    amount: positiveAmountField.refine((v) => (toCents(v) ?? 0n) <= dueCents, {
+    amount: positiveAmountField.refine((v) => (toCents(v) ?? 0n) <= balanceCents, {
       error: "validation.amountAboveDue",
     }),
     method: z.enum(PAYMENT_METHODS),
     note: z.string().max(255),
+    nextDueDate: nextDueDateField(today, ""),
   });
 }
 
@@ -47,24 +50,43 @@ export default function PaymentDialog({
   open,
   onOpenChange,
 }: {
-  /** A list row is enough: only id, memo number and due are needed. */
+  /** A list row is enough; older dues are loaded with the memo. */
   invoice: Pick<InvoiceDetail, "id" | "memo_no" | "due">;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations("invoicing.payment");
-  const dueCents = toCents(invoice.due) ?? 0n;
+  // Older unpaid memos of the customer are paid first, so the limit includes them.
+  const detail = useInvoice(open ? invoice.id : null).data;
+  const older = (detail?.previous_memos ?? []).filter((m) => moneySign(m.due) > 0);
+  const balance = detail?.balance ?? invoice.due;
+  const balanceCents = toCents(balance) ?? 0n;
+  const today = todayInDhaka();
+  // A promise whose day has passed is left blank, so staff ask for a new one.
+  const saved = detail?.payment_due_date ?? "";
+  const promised = saved >= today ? saved : "";
   const mutation = useAddPayment(invoice.id);
   const { control, register, handleSubmit, setError, reset, formState } = useForm<Values>({
-    resolver: zodResolver(makeSchema(dueCents)),
-    values: { amount: centsToAmount(dueCents), method: "cash", note: "" },
+    resolver: zodResolver(makeSchema(balanceCents, today)),
+    values: {
+      amount: centsToAmount(balanceCents),
+      method: "cash",
+      note: "",
+      nextDueDate: promised,
+    },
   });
-  const serverErrors = useServerErrors(setError, ["amount", "method", "note"]);
+  const left = balanceCents - (toCents(useWatch({ control, name: "amount" })) ?? 0n);
+  const serverErrors = useServerErrors(setError, ["amount", "method", "note", "nextDueDate"], {
+    next_due_date: "nextDueDate",
+  });
 
-  async function onSubmit(values: Values) {
+  async function onSubmit({ nextDueDate, ...values }: Values) {
     serverErrors.clear();
     try {
-      await mutation.mutateAsync(values);
+      await mutation.mutateAsync({
+        ...values,
+        next_due_date: left > 0n ? nextDueDate || null : null,
+      });
       toast.success(t("success", { memo: invoice.memo_no }));
       reset();
       onOpenChange(false);
@@ -80,8 +102,21 @@ export default function PaymentDialog({
           <DialogHeader>
             <DialogTitle>{t("title", { memo: invoice.memo_no })}</DialogTitle>
             <DialogDescription>
-              {t("due")} <Money value={invoice.due} className="text-foreground font-medium" />
+              {t("due")} <Money value={balance} className="text-foreground font-medium" />
             </DialogDescription>
+            {older.length > 0 && (
+              <div className="text-muted-foreground text-sm">
+                <p>{t("oldestFirst")}</p>
+                <ul>
+                  {[...older, detail ?? invoice].map((m) => (
+                    <li key={m.id} className="flex justify-between">
+                      <span>#{m.memo_no}</span>
+                      <Money value={m.due} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </DialogHeader>
           <FieldGroup className="my-4">
             <FormAlert messages={serverErrors.messages} />
@@ -111,6 +146,16 @@ export default function PaymentDialog({
                 )}
               />
             </Field>
+            {left > 0n && (
+              <Field data-invalid={!!formState.errors.nextDueDate}>
+                <FieldLabel htmlFor="pay-next-date">{t("nextDueDate")}</FieldLabel>
+                <Input id="pay-next-date" type="date" min={today} {...register("nextDueDate")} />
+                <FieldDescription>
+                  {t("left")} <Money value={left} />
+                </FieldDescription>
+                <FieldErrorText message={formState.errors.nextDueDate?.message} />
+              </Field>
+            )}
             <Field>
               <FieldLabel htmlFor="pay-note">{t("note")}</FieldLabel>
               <Input id="pay-note" {...register("note")} />
@@ -120,7 +165,7 @@ export default function PaymentDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t("cancel")}
             </Button>
-            <Button type="submit" disabled={formState.isSubmitting}>
+            <Button type="submit" disabled={!detail || formState.isSubmitting}>
               {formState.isSubmitting && <Loader2 className="animate-spin" />}
               {t("submit")}
             </Button>

@@ -19,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { moneySign } from "@/lib/money";
+import { moneySign, toCents } from "@/lib/money";
 
 import { useCancelInvoice } from "../hooks/queries";
 import type { InvoiceDetail, PaymentMethod } from "../types";
@@ -41,6 +41,8 @@ export default function CancelInvoiceDialog({
   const [reason, setReason] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const refund = moneySign(invoice.paid) > 0;
+  // Money this memo collected for older ones stays with them.
+  const forOlder = (toCents(invoice.received) ?? 0n) - (toCents(invoice.paid) ?? 0n);
 
   function confirm() {
     mutation.mutate(
@@ -66,6 +68,12 @@ export default function CancelInvoiceDialog({
                 {t("refund")}{" "}
                 <Money value={invoice.paid} className="text-foreground font-semibold" />
               </>
+            )}
+            {forOlder > 0n && (
+              <span className="mt-2 block">
+                {t("keptOnOlder")}{" "}
+                <Money value={forOlder} className="text-foreground font-semibold" />
+              </span>
             )}
           </AlertDialogDescription>
         </AlertDialogHeader>

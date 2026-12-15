@@ -210,20 +210,21 @@
       "date": "Pick a date",
       "items": "Add at least one item",
       "discountTooHigh": "Discount can't be more than the subtotal",
-      "advanceTooHigh": "Advance can't be more than the total",
+      "advanceTooHigh": "Advance can't be more than the total payable",
       "passwordLength": "Password must be at least 8 characters",
       "phoneLength": "Phone numbers can be at most 100 characters in total",
       "gsm": "GSM must be a whole number like 80 or 300 (leave empty if not paper)",
       "adjustReason": "Enter why the count changed, like \"damaged\" or \"recount\"",
       "beforeMemoDate": "Pick a date on or after the memo date",
-      "email": "Enter a valid email address, like name@example.com"
+      "email": "Enter a valid email address, like name@example.com",
+      "notPast": "Pick today or a later date"
     }
   },
   "invoicing": {
     "paymentStatus": {
-      "paid": "Paid",
-      "partial": "Partly paid",
-      "unpaid": "Unpaid",
+      "paid": "Fully paid",
+      "partial": "Partially paid",
+      "unpaid": "Due",
       "cancelled": "Cancelled"
     },
     "paymentMethod": {
@@ -324,7 +325,9 @@
         "advance": "Advance paid",
         "method": "Paid by",
         "due": "Due",
-        "alreadyPaid": "Already paid"
+        "alreadyPaid": "Already paid",
+        "previousDue": "Previous due",
+        "payable": "Total payable"
       },
       "deliveryDate": "Delivery date",
       "paymentDueDate": "Payment due by"
@@ -358,7 +361,17 @@
       "refund": "Refund",
       "gsm": "GSM",
       "deliveryDate": "Delivery date",
-      "paymentDueDate": "Payment due by"
+      "paymentDueDate": "Next payment date",
+      "previousDue": "Due from memo #{memo}",
+      "payable": "Total payable",
+      "collectedOn": "collected on memo #{memo}",
+      "noDueDate": "Not set",
+      "overdue": "overdue",
+      "changeDueDate": "Change date",
+      "setDueDate": "Set date",
+      "paidOlder": "Paid off memo #{memo}",
+      "remainingDue": "Due after this:",
+      "dueDateHistory": "Payment date changes"
     },
     "payment": {
       "title": "Payment for memo #{memo}",
@@ -368,7 +381,10 @@
       "note": "Note (optional)",
       "cancel": "Cancel",
       "submit": "Save payment",
-      "success": "Payment saved for memo #{memo}"
+      "success": "Payment saved for memo #{memo}",
+      "oldestFirst": "Older dues are paid first:",
+      "nextDueDate": "Next payment date (optional)",
+      "left": "Still due after this payment:"
     },
     "cancel": {
       "title": "Cancel memo #{memo}?",
@@ -378,7 +394,8 @@
       "refundMethod": "Refund paid by",
       "keep": "Keep memo",
       "confirm": "Cancel memo",
-      "success": "Memo #{memo} cancelled"
+      "success": "Memo #{memo} cancelled",
+      "keptOnOlder": "Money taken for older memos stays on them and is not refunded:"
     },
     "customers": {
       "title": "Customers",
@@ -425,7 +442,9 @@
       "facebookLabel": "Facebook",
       "sectionColumn": "Section",
       "deliveryDate": "Delivery:",
-      "paymentDueDate": "Pay by {date}"
+      "previousDue": "Previous due",
+      "payable": "Total payable",
+      "previousMemos": "Previous due from memo:"
     },
     "orderStatus": {
       "label": "Order status",
@@ -434,6 +453,15 @@
       "ready": "Ready",
       "delivered": "Delivered",
       "changed": "Order status: {status}"
+    },
+    "dueDate": {
+      "title": "Next payment date for memo #{memo}",
+      "due": "Due now:",
+      "date": "Customer will pay on",
+      "hint": "Leave blank if no date is agreed.",
+      "cancel": "Cancel",
+      "submit": "Save date",
+      "success": "Payment date saved for memo #{memo}"
     }
   },
   "finance": {
