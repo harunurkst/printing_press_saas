@@ -16,6 +16,9 @@ export const invoicingKeys = {
   invoiceList: (filters: InvoiceFilters) =>
     [...invoicingKeys.invoiceLists(), cleanParams(filters)] as const,
   invoice: (id: number) => [...invoicingKeys.invoices(), "detail", id] as const,
+  // Under invoices(), so any payment, new memo or date change refreshes them.
+  reminders: (noDate: boolean, page: number) =>
+    [...invoicingKeys.invoices(), "reminders", noDate, page] as const,
   customers: () => [...invoicingKeys.all, "customers"] as const,
   customerList: (params: object) => [...invoicingKeys.customers(), "list", params] as const,
   customer: (id: number) => [...invoicingKeys.customers(), "detail", id] as const,
@@ -29,6 +32,15 @@ export function useInvoices(filters: InvoiceFilters, enabled = true) {
     queryFn: () => api.listInvoices(filters),
     placeholderData: keepPreviousData,
     enabled,
+  });
+}
+
+export function useReminders(noDate: boolean, page = 1) {
+  return useQuery({
+    queryKey: invoicingKeys.reminders(noDate, page),
+    queryFn: () => api.listReminders(noDate, page),
+    placeholderData: keepPreviousData,
+    refetchInterval: 10 * 60_000, // a screen left open overnight still shows today's reminders
   });
 }
 

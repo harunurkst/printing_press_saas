@@ -464,6 +464,20 @@
       "cancel": "Cancel",
       "submit": "Save date",
       "success": "Payment date saved for memo #{memo}"
+    },
+    "reminders": {
+      "title": "Payment reminders",
+      "description": "One per customer, from their latest unpaid memo.",
+      "dated": "Within 3 days ({count})",
+      "undated": "No date ({count})",
+      "empty": "No one to remind here.",
+      "customer": "Customer",
+      "mobile": "Mobile",
+      "latestMemo": "Latest memo",
+      "date": "Payment date",
+      "due": "Total due",
+      "overdue": "overdue",
+      "today": "today"
     }
   },
   "finance": {

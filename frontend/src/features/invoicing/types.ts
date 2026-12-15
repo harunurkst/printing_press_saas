@@ -82,6 +82,18 @@ export type DueDateChange = {
   changed_by: string;
 };
 
+/** A customer who owes money, dated by their latest unpaid memo. */
+export type PaymentReminder = {
+  id: number;
+  memo_no: number;
+  customer_id: number;
+  customer_name: string;
+  customer_mobile: string;
+  payment_due_date: string | null;
+  /** Everything the customer owes, older memos included. */
+  customer_due: string;
+};
+
 export type InvoiceDetail = {
   id: number;
   memo_no: number;
