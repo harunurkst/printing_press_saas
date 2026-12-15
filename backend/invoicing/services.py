@@ -465,6 +465,12 @@ def open_memos(customer: Customer):
     )
 
 
+def latest_due_memo(invoice: Invoice) -> Invoice | None:
+    """The customer's newest unpaid memo if it is newer than this one: its payment date counts
+    instead of this memo's."""
+    return open_memos(invoice.customer).filter(memo_no__gt=invoice.memo_no).last()
+
+
 def customer_due(customer: Customer) -> Decimal:
     """Total still owed by a customer across their active memos."""
     return outstanding_due(customer.organization, customer=customer)

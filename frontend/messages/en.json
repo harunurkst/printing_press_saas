@@ -371,7 +371,9 @@
       "setDueDate": "Set date",
       "paidOlder": "Paid off memo #{memo}",
       "remainingDue": "Due after this:",
-      "dueDateHistory": "Payment date changes"
+      "dueDateHistory": "Payment date changes",
+      "oldDueDate": "Old payment date",
+      "dateOnLatest": "Now follows memo #{memo}"
     },
     "payment": {
       "title": "Payment for memo #{memo}",

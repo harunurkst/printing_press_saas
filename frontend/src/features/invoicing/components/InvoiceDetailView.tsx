@@ -68,7 +68,8 @@ export default function InvoiceDetailView() {
   const hasDue = moneySign(inv.balance) > 0; // this memo or an older one
   const hasPrevious = inv.previous_memos.length > 0;
   const ownDue = active && moneySign(inv.due) > 0;
-  const overdue = inv.payment_due_date !== null && inv.payment_due_date < todayInDhaka();
+  const latest = inv.latest_due_memo; // its payment date replaces this memo's
+  const overdue = !latest && inv.payment_due_date !== null && inv.payment_due_date < todayInDhaka();
   const paymentCount = inv.payments.filter((p) => p.kind === "payment").length;
   const showGsm = inv.items.some((i) => i.gsm !== null); // no empty column for non-paper work
   const labelSpan = showGsm ? 6 : 5;
@@ -271,18 +272,26 @@ export default function InvoiceDetailView() {
               {ownDue && (
                 <div className="flex items-center justify-between gap-2 border-t pt-2 text-sm">
                   <div>
-                    <div className="text-muted-foreground text-xs">{t("paymentDueDate")}</div>
+                    <div className="text-muted-foreground text-xs">
+                      {t(latest ? "oldDueDate" : "paymentDueDate")}
+                    </div>
                     <div className={overdue ? "text-error font-medium" : "font-medium"}>
                       {inv.payment_due_date ? formatDate(inv.payment_due_date) : t("noDueDate")}
                       {overdue && ` · ${t("overdue")}`}
                     </div>
                   </div>
-                  <Can permission={PERMISSIONS.INVOICE_PAY}>
-                    <Button variant="outline" size="sm" onClick={() => setChangingDate(true)}>
-                      <CalendarClock />
-                      {t(inv.payment_due_date ? "changeDueDate" : "setDueDate")}
-                    </Button>
-                  </Can>
+                  {latest ? (
+                    <Link href={invoiceHref(latest.id)} className="text-right text-xs underline">
+                      {t("dateOnLatest", { memo: latest.memo_no })}
+                    </Link>
+                  ) : (
+                    <Can permission={PERMISSIONS.INVOICE_PAY}>
+                      <Button variant="outline" size="sm" onClick={() => setChangingDate(true)}>
+                        <CalendarClock />
+                        {t(inv.payment_due_date ? "changeDueDate" : "setDueDate")}
+                      </Button>
+                    </Can>
+                  )}
                 </div>
               )}
             </CardContent>

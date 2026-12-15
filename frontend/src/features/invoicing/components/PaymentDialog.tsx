@@ -75,6 +75,8 @@ export default function PaymentDialog({
       nextDueDate: promised,
     },
   });
+  // A newer unpaid memo holds the customer's payment date, so none is asked for here.
+  const askDate = detail?.latest_due_memo === null;
   const left = balanceCents - (toCents(useWatch({ control, name: "amount" })) ?? 0n);
   const serverErrors = useServerErrors(setError, ["amount", "method", "note", "nextDueDate"], {
     next_due_date: "nextDueDate",
@@ -85,7 +87,7 @@ export default function PaymentDialog({
     try {
       await mutation.mutateAsync({
         ...values,
-        next_due_date: left > 0n ? nextDueDate || null : null,
+        next_due_date: left > 0n && askDate ? nextDueDate || null : null,
       });
       toast.success(t("success", { memo: invoice.memo_no }));
       reset();
@@ -146,7 +148,7 @@ export default function PaymentDialog({
                 )}
               />
             </Field>
-            {left > 0n && (
+            {left > 0n && askDate && (
               <Field data-invalid={!!formState.errors.nextDueDate}>
                 <FieldLabel htmlFor="pay-next-date">{t("nextDueDate")}</FieldLabel>
                 <Input id="pay-next-date" type="date" min={today} {...register("nextDueDate")} />

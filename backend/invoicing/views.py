@@ -93,7 +93,7 @@ class InvoiceViewSet(TenantViewSet, mixins.ListModelMixin, mixins.RetrieveModelM
         qs = Invoice.objects.with_balance().filter(organization=self.org)
         if self.action == "list":
             return qs.prefetch_related("items__section")
-        return qs.select_related("created_by", "cancelled_by").prefetch_related(
+        return qs.select_related("customer", "created_by", "cancelled_by").prefetch_related(
             "items__section",
             "payments__created_by",
             "payments__collected_on",
