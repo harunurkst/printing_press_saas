@@ -16,6 +16,7 @@ from invoicing.serializers import (
     InvoiceUpdateSerializer,
     OrderStatusSerializer,
     PaymentCreateSerializer,
+    PaymentDueDateSerializer,
     SectionSerializer,
 )
 
@@ -83,6 +84,7 @@ class InvoiceViewSet(TenantViewSet, mixins.ListModelMixin, mixins.RetrieveModelM
         "create": "invoice.create",
         "update": "invoice.edit",
         "payments": "invoice.pay",
+        "payment_due_date": "invoice.pay",
         "cancel": "invoice.cancel",
         "order_status": "invoice.status",
     }
@@ -92,7 +94,13 @@ class InvoiceViewSet(TenantViewSet, mixins.ListModelMixin, mixins.RetrieveModelM
         if self.action == "list":
             return qs.prefetch_related("items__section")
         return qs.select_related("created_by", "cancelled_by").prefetch_related(
-            "items__section", "payments__created_by"
+            "items__section",
+            "payments__created_by",
+            "payments__collected_on",
+            "collections__created_by",
+            "collections__collected_on",
+            "collections__invoice",
+            "due_date_changes__created_by",
         )
 
     def get_serializer_class(self):
@@ -124,6 +132,15 @@ class InvoiceViewSet(TenantViewSet, mixins.ListModelMixin, mixins.RetrieveModelM
         data = self._valid(PaymentCreateSerializer).validated_data
         services.add_payment(self.org, request.user, invoice.pk, **data)
         return self._detail(invoice.pk, status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"], url_path="payment-due-date")
+    def payment_due_date(self, request, pk=None):
+        invoice = self.get_object()
+        data = self._valid(PaymentDueDateSerializer).validated_data
+        services.set_payment_due_date(
+            self.org, request.user, invoice.pk, date=data["payment_due_date"]
+        )
+        return self._detail(invoice.pk)
 
     @action(detail=True, methods=["post"], url_path="order-status")
     def order_status(self, request, pk=None):

@@ -35,9 +35,13 @@ export function updateInvoice(id: number, input: InvoiceUpdateInput): Promise<In
 
 export function addPayment(
   id: number,
-  input: { amount: string; method: PaymentMethod; note: string },
+  input: { amount: string; method: PaymentMethod; note: string; next_due_date: string | null },
 ): Promise<InvoiceDetail> {
   return axios.post(`/invoices/${id}/payments/`, input);
+}
+
+export function setPaymentDueDate(id: number, date: string | null): Promise<InvoiceDetail> {
+  return axios.post(`/invoices/${id}/payment-due-date/`, { payment_due_date: date });
 }
 
 export function setOrderStatus(id: number, orderStatus: OrderStatus): Promise<InvoiceDetail> {

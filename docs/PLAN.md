@@ -118,19 +118,34 @@ Custom per-tenant roles are a later feature only if a press actually needs them.
 4. `subtotal = Σ line_total`, `total = subtotal − discount`, `0 ≤ discount ≤ subtotal`.
 5. `paid = Σ payments − Σ refunds`, `due = total − paid`. Derived, never stored. Payment status shown as
    **Unpaid / Partial / Paid** from these numbers.
-6. Partial payment: any amount `0 < amount ≤ due`. Overpayment is rejected. An advance can be
-   taken when the invoice is created (same transaction).
+6. Partial payment: any amount `0 < amount ≤ balance` (rule 11). Overpayment is rejected. An
+   advance can be taken when the invoice is created (same transaction).
 7. Editing an active invoice is allowed, but the new total can't fall below what is already paid.
 8. Cancel needs a reason. If anything was paid, a refund of the net paid amount is recorded in
    the same transaction (`Payment.kind = refund`). Cancelled invoices stay visible, can't be
    edited and can't take payments.
 9. Invoices and payments are never hard-deleted.
+10. **Previous dues are carried forward, not re-billed.** A memo's `total` is only its own lines.
+    The customer's older unpaid memos (lower memo number, active) are shown on it with their memo
+    numbers: `payable = total + previous due`, `balance` = what is still unpaid on them and on
+    this memo. All derived, so sales and outstanding due count every taka once.
+11. **Oldest due is paid first.** An advance or payment taken on a memo pays the older memos
+    before the memo itself (at most up to `balance`). Each part is a Payment on the memo it
+    clears, with `collected_on` = the memo it was taken on. Cancelling that memo refunds only
+    the money on its own lines; what cleared older memos stays there.
+12. **Installments.** While something is due, the promised `payment_due_date` can be changed, with
+    a payment (`next_due_date`) or on its own, to today or later. Every change is kept as a
+    `DueDateChange` row (old date, new date, who, when). The memo page lists each payment with the
+    due left after it.
+13. **The printed memo shows only totals** (total, previous due, paid, due). Single payments,
+    payment dates and due date changes are internal and never printed.
 
 **API (`/api/v1/`)**
 - `GET /customers/?mobile=017…` lookup · `GET/POST/PATCH /customers/`
 - `GET/POST /sections/`
 - `GET/POST /invoices/`, `GET/PATCH /invoices/{id}/` (filters: date range, section of any line, status, order status, due only, mobile)
 - `POST /invoices/{id}/payments/`, `POST /invoices/{id}/cancel/`,
+  `POST /invoices/{id}/payment-due-date/` (`invoice.pay`),
   `POST /invoices/{id}/order-status/` (`invoice.status` permission)
 - `GET /customers/{id}/invoices/` (customer history with total due)
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_ITEM,
   invoiceFormSchema,
+  makeInvoiceFormSchema,
   toCreateInput,
   type InvoiceFormValues,
 } from "@/features/invoicing/schemas/invoiceForm";
@@ -27,6 +28,12 @@ const valid: InvoiceFormValues = {
 describe("invoiceFormSchema", () => {
   it("accepts a valid memo", () => {
     expect(invoiceFormSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it("allows an advance that also pays the previous due", () => {
+    const schema = makeInvoiceFormSchema(50_000n); // ৳500 previous due on a ৳750 memo
+    expect(schema.safeParse({ ...valid, advance: "1250" }).success).toBe(true);
+    expect(schema.safeParse({ ...valid, advance: "1250.01" }).success).toBe(false);
   });
 
   it("rejects advance above the total and discount above the subtotal", () => {

@@ -10,12 +10,12 @@ import FieldErrorText from "@/components/forms/FieldErrorText";
 import { Badge } from "@/components/ui/badge";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useCan } from "@/features/rbac/hooks/useCan";
+import { invoiceHref } from "@/features/invoicing/links";
+import { Link } from "@/i18n/navigation";
 import { normalizeMobile } from "@/lib/mobile";
-import { PERMISSIONS } from "@/lib/rbac/permissions";
-import { moneySign } from "@/lib/money";
 
-import { useCustomer, useCustomerByMobile } from "../hooks/queries";
+import { useCustomerByMobile } from "../hooks/queries";
+import { useOpenDues } from "../hooks/useOpenDues";
 import type { InvoiceFormValues } from "../schemas/invoiceForm";
 
 /**
@@ -25,11 +25,10 @@ import type { InvoiceFormValues } from "../schemas/invoiceForm";
 export default function CustomerFields() {
   const t = useTranslations("invoicing.form.customer");
   const { control, register, getValues, setValue, formState } = useFormContext<InvoiceFormValues>();
-  const { can } = useCan();
   const mobile = normalizeMobile(useWatch({ control, name: "mobile" }));
   const lookup = useCustomerByMobile(mobile);
   const found = lookup.data ?? null;
-  const detail = useCustomer(found && can(PERMISSIONS.CUSTOMER_VIEW) ? found.id : null);
+  const dues = useOpenDues(mobile);
   const autofilled = useRef({ name: "", address: "" });
 
   useEffect(() => {
@@ -40,8 +39,6 @@ export default function CustomerFields() {
     if (!address || address === autofilled.current.address) setValue("address", found.address);
     autofilled.current = { name: found.name, address: found.address };
   }, [found, getValues, setValue]);
-
-  const due = detail.data && moneySign(detail.data.total_due) > 0 ? detail.data.total_due : null;
 
   return (
     <div className="grid gap-4 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,1.5fr)]">
@@ -76,9 +73,19 @@ export default function CustomerFields() {
               {t("new")}
             </Badge>
           )}
-          {due && (
+          {dues.cents > 0n && (
             <span className="text-error">
-              {t("previousDue")} <Money value={due} />
+              {t("previousDue")} <Money value={dues.total} />
+              {" ("}
+              {dues.memos.map((m, i) => (
+                <span key={m.id}>
+                  {i > 0 && ", "}
+                  <Link href={invoiceHref(m.id)} target="_blank" className="underline">
+                    #{m.memo_no}
+                  </Link>
+                </span>
+              ))}
+              {")"}
             </span>
           )}
         </div>

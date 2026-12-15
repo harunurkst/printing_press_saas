@@ -76,8 +76,9 @@ export function useCustomer(id: number | null) {
 function useInvoiceWriteSuccess() {
   const queryClient = useQueryClient();
   return (invoice: InvoiceDetail) => {
+    // All memos, not just this one: a payment can clear older memos of the same customer.
+    void queryClient.invalidateQueries({ queryKey: invoicingKeys.invoices() });
     queryClient.setQueryData(invoicingKeys.invoice(invoice.id), invoice);
-    void queryClient.invalidateQueries({ queryKey: invoicingKeys.invoiceLists() });
     void queryClient.invalidateQueries({ queryKey: invoicingKeys.customers() });
     void queryClient.invalidateQueries({ queryKey: ["finance", "reports"] });
   };
@@ -100,6 +101,14 @@ export function useAddPayment(id: number) {
   const onSuccess = useInvoiceWriteSuccess();
   return useMutation({
     mutationFn: (input: Parameters<typeof api.addPayment>[1]) => api.addPayment(id, input),
+    onSuccess,
+  });
+}
+
+export function useSetPaymentDueDate(id: number) {
+  const onSuccess = useInvoiceWriteSuccess();
+  return useMutation({
+    mutationFn: (date: string | null) => api.setPaymentDueDate(id, date),
     onSuccess,
   });
 }

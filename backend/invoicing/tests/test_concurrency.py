@@ -53,3 +53,19 @@ def test_concurrent_payments_cannot_overpay(org, owner):
     )
     assert len(errors) == 3 and all(isinstance(e, BusinessError) for e in errors)
     assert services.customer_due(inv.customer) == Decimal("40")
+
+
+def test_concurrent_payments_cannot_collect_an_old_due_twice(org, owner):
+    old = make_invoice(org, owner, total="100")
+    memos = [old, make_invoice(org, owner, total="50"), make_invoice(org, owner, total="50")]
+    # Paying either newer memo collects the old due first; pay both of them and the old one.
+    errors = run_concurrently(
+        lambda i: services.add_payment(
+            org, owner, memos[i].id, amount=Decimal("100"), method="cash"
+        ),
+        3,
+    )
+    assert all(isinstance(e, BusinessError) for e in errors)
+    paid_on_old = Invoice.objects.with_balance().get(pk=old.pk).paid
+    assert paid_on_old == Decimal("100")
+    assert services.customer_due(old.customer) >= 0

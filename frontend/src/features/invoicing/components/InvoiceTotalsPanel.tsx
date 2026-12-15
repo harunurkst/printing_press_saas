@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { invoiceTotals } from "@/lib/money";
 
+import type { useOpenDues } from "../hooks/useOpenDues";
 import type { InvoiceFormValues } from "../schemas/invoiceForm";
 
 import PaymentMethodSelect from "./PaymentMethodSelect";
@@ -39,14 +40,18 @@ function Row({
 export default function InvoiceTotalsPanel({
   showAdvance,
   paid,
+  dues,
 }: {
   showAdvance: boolean;
   paid?: string;
+  /** The customer's older unpaid memos (new memo only). */
+  dues: ReturnType<typeof useOpenDues>;
 }) {
   const t = useTranslations("invoicing.form.totals");
   const { control, register, formState } = useFormContext<InvoiceFormValues>();
   const [items, discount, advance] = useWatch({ control, name: ["items", "discount", "advance"] });
   const totals = invoiceTotals(items, discount, showAdvance ? advance : "0");
+  const due = totals.due + dues.cents;
 
   return (
     <div className="bg-muted/40 space-y-3 rounded-lg border p-4">
@@ -73,6 +78,16 @@ export default function InvoiceTotalsPanel({
       <Row label={t("total")} strong>
         <Money value={totals.total} />
       </Row>
+      {dues.cents > 0n && (
+        <>
+          <Row label={`${t("previousDue")} (${dues.memos.map((m) => `#${m.memo_no}`).join(", ")})`}>
+            <Money value={dues.cents} />
+          </Row>
+          <Row label={t("payable")} strong>
+            <Money value={totals.total + dues.cents} />
+          </Row>
+        </>
+      )}
 
       {showAdvance ? (
         <>
@@ -112,7 +127,7 @@ export default function InvoiceTotalsPanel({
           </div>
           <Separator />
           <Row label={t("due")} strong>
-            <Money value={totals.due} className={totals.due > 0n ? "text-error" : undefined} />
+            <Money value={due} className={due > 0n ? "text-error" : undefined} />
           </Row>
         </>
       ) : (

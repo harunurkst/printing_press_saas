@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { MEMO_DETAILS } from "@/lib/constants";
 import { useDateFormat } from "@/lib/dates";
-import { moneySign } from "@/lib/money";
 import { invoiceHref } from "@/features/invoicing/links";
 
 import { useInvoice } from "../hooks/queries";
@@ -168,6 +167,16 @@ export default function InvoicePrint() {
 
             <section className="mt-4 flex justify-between gap-8 break-inside-avoid">
               <div className="max-w-[55%] text-[12px]">
+                {inv.previous_memos.length > 0 && (
+                  <p>
+                    <span className="text-muted-foreground">{t("previousMemos")}</span>{" "}
+                    {inv.previous_memos.map((m, i) => (
+                      <span key={m.id}>
+                        {i > 0 && ", "}#{m.memo_no} (<Money value={m.carried} />)
+                      </span>
+                    ))}
+                  </p>
+                )}
                 {inv.delivery_date && (
                   <p>
                     <span className="text-muted-foreground">{t("deliveryDate")}</span>{" "}
@@ -201,23 +210,34 @@ export default function InvoicePrint() {
                     <Money value={inv.total} />
                   </dd>
                 </div>
+                {inv.previous_memos.length > 0 && (
+                  <>
+                    <div className="flex justify-between">
+                      <dt>{t("previousDue")}</dt>
+                      <dd>
+                        <Money value={inv.previous_due} />
+                      </dd>
+                    </div>
+                    <div className="flex justify-between border-t border-foreground pt-1 font-semibold">
+                      <dt>{t("payable")}</dt>
+                      <dd>
+                        <Money value={inv.payable} />
+                      </dd>
+                    </div>
+                  </>
+                )}
                 <div className="flex justify-between">
                   <dt>{t("paid")}</dt>
                   <dd>
-                    <Money value={inv.paid} />
+                    <Money value={inv.received} />
                   </dd>
                 </div>
                 <div className="flex justify-between border-t border-foreground pt-1 text-[15px] font-bold">
                   <dt>{t("due")}</dt>
                   <dd>
-                    <Money value={inv.due} />
+                    <Money value={inv.balance} />
                   </dd>
                 </div>
-                {inv.payment_due_date && moneySign(inv.due) > 0 && (
-                  <p className="text-right text-[12px]">
-                    {t("paymentDueDate", { date: formatDate(inv.payment_due_date) })}
-                  </p>
-                )}
               </dl>
             </section>
           </div>
