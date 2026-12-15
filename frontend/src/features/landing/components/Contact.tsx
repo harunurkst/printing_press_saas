@@ -17,33 +17,29 @@ export default function Contact() {
       </h2>
       <p className="text-muted-foreground mx-auto mt-4 max-w-xl">{t("subtitle")}</p>
 
-      {(CONTACT.phone || CONTACT.whatsapp) && (
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          {CONTACT.phone && (
-            <Button size="lg" asChild>
-              <a href={`tel:${CONTACT.phone}`}>
-                <Phone data-icon="inline-start" />
-                {CONTACT.phone}
-              </a>
-            </Button>
-          )}
-          {CONTACT.whatsapp && (
-            <Button size="lg" variant="outline" asChild>
-              {/* wa.me wants the country code and digits only. */}
-              <a href={`https://wa.me/88${CONTACT.whatsapp}`} target="_blank" rel="noreferrer">
-                <MessageCircle data-icon="inline-start" />
-                {t("whatsapp")}
-              </a>
-            </Button>
-          )}
-        </div>
-      )}
-      {CONTACT.address && (
-        <p className="mt-6 flex items-center justify-center gap-2 text-sm">
-          <MapPin aria-hidden className="size-4 shrink-0" />
-          {CONTACT.address}
-        </p>
-      )}
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        {CONTACT.phones.map((phone) => (
+          <Button key={phone} size="lg" variant="outline" asChild>
+            <a href={`tel:${phone}`} className="tabular-nums">
+              <Phone data-icon="inline-start" />
+              {phone}
+            </a>
+          </Button>
+        ))}
+        {CONTACT.whatsapp && (
+          <Button size="lg" asChild>
+            {/* wa.me wants the country code and digits only. */}
+            <a href={`https://wa.me/88${CONTACT.whatsapp}`} target="_blank" rel="noreferrer">
+              <MessageCircle data-icon="inline-start" />
+              {t("whatsapp")}
+            </a>
+          </Button>
+        )}
+      </div>
+      <p className="mt-6 flex items-center justify-center gap-2 text-sm">
+        <MapPin aria-hidden className="size-4 shrink-0" />
+        {t("address")}
+      </p>
     </section>
   );
 }
