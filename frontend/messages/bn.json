@@ -447,7 +447,8 @@
       "deliveryDate": "ডেলিভারি:",
       "previousDue": "আগের বাকি",
       "payable": "সর্বমোট",
-      "previousMemos": "আগের বাকি যে মেমোর:"
+      "previousMemos": "আগের বাকি যে মেমোর:",
+      "fileName": "মেমো {memo} - {name}"
     },
     "orderStatus": {
       "label": "অর্ডারের অবস্থা",
