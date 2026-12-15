@@ -31,7 +31,8 @@ export default function LocaleSwitcher() {
         } catch {
           // Storage disabled: the choice just isn't remembered.
         }
-        router.replace(pathname, { locale: target });
+        // Keep the query: detail pages need their `?id=`, lists their filters.
+        router.replace(`${pathname}${window.location.search}`, { locale: target });
       }}
     >
       <Languages />

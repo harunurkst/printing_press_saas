@@ -111,12 +111,27 @@ export const DASHBOARD_NAV: readonly DashboardNavGroup[] = [
   },
 ];
 
-/** The nav for a user: items they can't use are dropped, and so are emptied groups. */
+/**
+ * Features not shown to clients yet: no sidebar group and no dashboard button. Their pages still
+ * open by URL. To show them again, empty this list.
+ */
+const HIDDEN_GROUPS: readonly string[] = ["accounts", "store"];
+
+/** Whether a link leads to a hidden feature. */
+export function isHidden(href: string): boolean {
+  return DASHBOARD_NAV.some(
+    (group) => HIDDEN_GROUPS.includes(group.key) && group.items.some((item) => item.href === href),
+  );
+}
+
+/** The nav for a user: hidden groups and items they can't use are dropped, then emptied groups. */
 export function getNavFor(granted: ReadonlySet<Permission>): DashboardNavGroup[] {
-  return DASHBOARD_NAV.map((group) => ({
-    ...group,
-    items: group.items.filter((item) => !item.permission || granted.has(item.permission)),
-  })).filter((group) => group.items.length > 0);
+  return DASHBOARD_NAV.filter((group) => !HIDDEN_GROUPS.includes(group.key))
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.permission || granted.has(item.permission)),
+    }))
+    .filter((group) => group.items.length > 0);
 }
 
 const DASHBOARD_NAV_ITEMS = DASHBOARD_NAV.flatMap((group) => group.items);

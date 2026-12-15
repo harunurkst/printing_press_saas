@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 
 import { Separator } from "@/components/ui/separator";
+import AccountLink from "@/features/auth/components/AccountLink";
 import { Link } from "@/i18n/navigation";
 import { SITE_NAME } from "@/lib/constants";
 
@@ -24,9 +25,7 @@ export default function Footer() {
                 {tNav(key)}
               </Link>
             ))}
-            <Link href="/login" className="text-muted-foreground hover:text-foreground">
-              {tNav("signIn")}
-            </Link>
+            <AccountLink className="text-muted-foreground hover:text-foreground" />
           </nav>
         </div>
         <Separator className="my-8" />
