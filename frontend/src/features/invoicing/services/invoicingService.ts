@@ -12,6 +12,7 @@ import type {
   InvoiceUpdateInput,
   OrderStatus,
   PaymentMethod,
+  PaymentReminder,
   Section,
 } from "../types";
 
@@ -19,6 +20,10 @@ import type {
 
 export function listInvoices(filters: InvoiceFilters): Promise<Paginated<InvoiceListItem>> {
   return axios.get("/invoices/", { params: cleanParams(filters) });
+}
+
+export function listReminders(noDate: boolean, page: number): Promise<Paginated<PaymentReminder>> {
+  return axios.get("/invoices/reminders/", { params: { no_date: noDate, page } });
 }
 
 export function getInvoice(id: number): Promise<InvoiceDetail> {

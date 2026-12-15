@@ -137,6 +137,28 @@ class InvoiceListSerializer(serializers.ModelSerializer):
         return list(dict.fromkeys(item.section.name for item in invoice.items.all()))
 
 
+class ReminderSerializer(serializers.ModelSerializer):
+    """Expects memos from services.payment_reminders()."""
+
+    customer_due = money(read_only=True)
+
+    class Meta:
+        model = Invoice
+        fields = [
+            "id",
+            "memo_no",
+            "customer_id",
+            "customer_name",
+            "customer_mobile",
+            "payment_due_date",
+            "customer_due",
+        ]
+
+
+class ReminderQuerySerializer(serializers.Serializer):
+    no_date = serializers.BooleanField(default=False)
+
+
 class InvoiceItemSerializer(serializers.ModelSerializer):
     section = serializers.SerializerMethodField()
 

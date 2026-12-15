@@ -2,11 +2,13 @@
 
 from dataclasses import dataclass
 from datetime import date as Date
+from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Max, Sum
+from django.db.models import Exists, Max, OuterRef, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from core.exceptions import BusinessError
@@ -24,10 +26,12 @@ from invoicing.models import (
     PaymentKind,
     PaymentMethod,
     Section,
+    money_field,
     signed_amount,
 )
 
 CENT = Decimal("0.01")
+REMIND_DAYS_AHEAD = 3
 
 
 @dataclass(frozen=True)
@@ -469,6 +473,44 @@ def latest_due_memo(invoice: Invoice) -> Invoice | None:
     """The customer's newest unpaid memo if it is newer than this one: its payment date counts
     instead of this memo's."""
     return open_memos(invoice.customer).filter(memo_no__gt=invoice.memo_no).last()
+
+
+def payment_reminders(org: Organization, *, no_date: bool = False):
+    """One row per customer who owes money: their newest unpaid memo, with `customer_due`.
+
+    A newer memo silences the dates of older ones, but `customer_due` still includes them.
+    Lists dates that have passed or come within REMIND_DAYS_AHEAD, earliest first; with
+    `no_date`, the customers whose newest unpaid memo has no date, so no due is forgotten.
+    """
+    unpaid = Invoice.objects.with_balance().filter(status=InvoiceStatus.ACTIVE, due__gt=0)
+    newer = unpaid.filter(customer=OuterRef("customer"), memo_no__gt=OuterRef("memo_no"))
+    latest = unpaid.filter(~Exists(newer), organization=org)
+    if no_date:
+        latest = latest.filter(payment_due_date__isnull=True).order_by("memo_no")
+    else:
+        until = timezone.localdate() + timedelta(days=REMIND_DAYS_AHEAD)
+        latest = latest.filter(payment_due_date__lte=until).order_by("payment_due_date", "memo_no")
+
+    billed = (
+        Invoice.objects.filter(status=InvoiceStatus.ACTIVE, customer=OuterRef("customer"))
+        .order_by()
+        .values("customer")
+        .annotate(s=Sum("total"))
+        .values("s")
+    )
+    paid = (
+        Payment.objects.filter(
+            invoice__status=InvoiceStatus.ACTIVE, invoice__customer=OuterRef("customer")
+        )
+        .order_by()
+        .values("invoice__customer")
+        .annotate(s=Sum(signed_amount()))
+        .values("s")
+    )
+    return latest.annotate(
+        customer_due=Subquery(billed)
+        - Coalesce(Subquery(paid), Value(ZERO), output_field=money_field())
+    )
 
 
 def customer_due(customer: Customer) -> Decimal:

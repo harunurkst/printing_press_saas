@@ -80,6 +80,7 @@ al_karim_soft/
 | Invoice: view / create / edit | ✓ | ✓ | ✓ | | view, create |
 | Invoice: take payment | ✓ | ✓ | ✓ | | |
 | Invoice: cancel | ✓ | ✓ | | | |
+| Payment reminders | ✓ | | | | |
 | Stock: view | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Stock: in / out / adjust | ✓ | ✓ | | ✓ | |
 | Expense & other income: view / record | ✓ | ✓ | ✓ | | |
@@ -142,6 +143,10 @@ Custom per-tenant roles are a later feature only if a press actually needs them.
 14. **The latest memo's payment date counts.** Once a customer has a newer unpaid memo, the older
     memos' payment dates stay on record but are no longer shown as overdue or asked for; they
     point to the newer memo (`latest_due_memo`). Balances and payments are not affected.
+15. **Payment reminders (owner's dashboard).** Each customer who owes money has at most one
+    reminder: the payment date of their newest unpaid memo (rule 14), with their whole due. Listed
+    when the date has passed or is within 3 days. If that memo has no date, the customer is listed
+    under "no date". In the app only; no SMS or email.
 
 **API (`/api/v1/`)**
 - `GET /customers/?mobile=017…` lookup · `GET/POST/PATCH /customers/`
@@ -149,6 +154,7 @@ Custom per-tenant roles are a later feature only if a press actually needs them.
 - `GET/POST /invoices/`, `GET/PATCH /invoices/{id}/` (filters: date range, section of any line, status, order status, due only, mobile)
 - `POST /invoices/{id}/payments/`, `POST /invoices/{id}/cancel/`,
   `POST /invoices/{id}/payment-due-date/` (`invoice.pay`),
+  `GET /invoices/reminders/?no_date=` (`invoice.reminders`),
   `POST /invoices/{id}/order-status/` (`invoice.status` permission)
 - `GET /customers/{id}/invoices/` (customer history with total due)
 

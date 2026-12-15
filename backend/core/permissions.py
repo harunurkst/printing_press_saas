@@ -16,6 +16,7 @@ ALL_PERMISSIONS: frozenset[str] = frozenset(
         "invoice.pay",
         "invoice.cancel",
         "invoice.status",
+        "invoice.reminders",
         "finance.view",
         "finance.create",
         "finance.void",
@@ -27,7 +28,7 @@ ALL_PERMISSIONS: frozenset[str] = frozenset(
 
 ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     Role.OWNER: ALL_PERMISSIONS,
-    Role.MANAGER: ALL_PERMISSIONS - {"users.manage"},
+    Role.MANAGER: ALL_PERMISSIONS - {"users.manage", "invoice.reminders"},
     Role.ACCOUNTANT: frozenset(
         {
             "customer.view",

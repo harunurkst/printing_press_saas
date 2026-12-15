@@ -17,6 +17,8 @@ from invoicing.serializers import (
     OrderStatusSerializer,
     PaymentCreateSerializer,
     PaymentDueDateSerializer,
+    ReminderQuerySerializer,
+    ReminderSerializer,
     SectionSerializer,
 )
 
@@ -83,6 +85,7 @@ class InvoiceViewSet(TenantViewSet, mixins.ListModelMixin, mixins.RetrieveModelM
         "retrieve": "invoice.view",
         "create": "invoice.create",
         "update": "invoice.edit",
+        "reminders": "invoice.reminders",
         "payments": "invoice.pay",
         "payment_due_date": "invoice.pay",
         "cancel": "invoice.cancel",
@@ -125,6 +128,15 @@ class InvoiceViewSet(TenantViewSet, mixins.ListModelMixin, mixins.RetrieveModelM
         data = self._valid(InvoiceUpdateSerializer)
         services.update_invoice(self.org, request.user, invoice.pk, **data.service_kwargs())
         return self._detail(invoice.pk)
+
+    @action(detail=False)
+    def reminders(self, request):
+        """Who to ask for money now: one memo per customer, always their newest unpaid one."""
+        query = ReminderQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        memos = services.payment_reminders(self.org, **query.validated_data)
+        page = self.paginate_queryset(memos)
+        return self.get_paginated_response(ReminderSerializer(page, many=True).data)
 
     @action(detail=True, methods=["post"])
     def payments(self, request, pk=None):
