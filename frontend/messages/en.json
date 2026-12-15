@@ -4,12 +4,11 @@
     "main": "Main navigation",
     "menu": "Open menu",
     "services": "Services",
-    "process": "How it works",
     "about": "About",
     "contact": "Contact",
     "signIn": "Sign in",
-    "dashboard": "Dashboard",
-    "getQuote": "Get a quote"
+    "getQuote": "Get a quote",
+    "products": "Products"
   },
   "common": {
     "loading": "Loading...",
@@ -53,91 +52,87 @@
     }
   },
   "footer": {
-    "tagline": "Quality printing for businesses and brands.",
+    "tagline": "Design, printing and finishing in one place.",
     "links": "Footer navigation",
     "copyright": "© {year} {name}. All rights reserved."
   },
   "landing": {
+    "meta": {
+      "description": "Design, printing and finishing: banners, posters, calendars, office stationery, stickers, labels, crests, jerseys and gifts."
+    },
     "hero": {
-      "eyebrow": "Commercial printing",
-      "title": "Print that reflects the quality of your work.",
-      "subtitle": "From business cards to packaging, we turn your files into sharp, consistent, on-time print.",
-      "primaryCta": "Request a quote",
-      "secondaryCta": "Our services"
+      "eyebrow": "Design · Printing · Finishing",
+      "title": "Everything you need printed, under one roof.",
+      "subtitle": "Banners to visiting cards, stickers to crests. Bring your idea; we design it, print it and finish it.",
+      "primaryCta": "Get a quote",
+      "secondaryCta": "See what we make"
+    },
+    "facts": {
+      "designers": "Experienced designers",
+      "printing": "Printing methods",
+      "finishing": "Finishing services"
+    },
+    "products": {
+      "title": "What we make",
+      "subtitle": "For shops, offices, schools, madrasas, clinics and events."
+    },
+    "categories": {
+      "banners": "Banners & posters",
+      "education": "Calendars & study materials",
+      "office": "Office & business printing",
+      "stickers": "Stickers & labels",
+      "gifts": "Crests, jerseys & gifts"
+    },
+    "items": {
+      "clothBanner": "Cloth banner",
+      "pvcBanner": "PVC banner",
+      "mahfilPoster": "Mahfil poster",
+      "electionPoster": "Election posters & campaign material",
+      "annualCalendar": "Annual calendar",
+      "ramadanCalendar": "Ramadan calendar (sehri & iftar times)",
+      "schoolBooks": "School khata, notebooks & books",
+      "visitingCard": "Visiting card",
+      "cashMemo": "Cash memo",
+      "billBook": "Bill book",
+      "leaflet": "Leaflet",
+      "prescriptionPad": "Prescription pad",
+      "doctorFile": "Doctor file",
+      "lanyard": "ID card lanyard",
+      "dieCutSticker": "Stickers, including die-cut",
+      "bottleLabel": "Bottle label",
+      "labelRoll": "Label roll",
+      "crest": "Crest & trophy",
+      "jersey": "Jersey",
+      "tShirt": "T-shirt",
+      "mug": "Mug",
+      "keyRing": "Key ring",
+      "lightingBoard": "Lighting board"
     },
     "services": {
-      "title": "What we print",
-      "subtitle": "A focused range of print services, done properly.",
+      "title": "Our services",
+      "subtitle": "From the first design to the last cut.",
+      "design": {
+        "title": "Design support",
+        "description": "{count} experienced designers prepare your artwork before it goes to print."
+      },
+      "printing": "Printing",
+      "finishing": "Finishing",
       "items": {
-        "offset": {
-          "title": "Offset printing",
-          "description": "High-volume runs with consistent colour and crisp detail."
-        },
-        "digital": {
-          "title": "Digital printing",
-          "description": "Short runs and fast turnaround, with variable data when you need it."
-        },
-        "largeFormat": {
-          "title": "Large format",
-          "description": "Banners, posters and signage in sizes that get noticed."
-        },
-        "packaging": {
-          "title": "Packaging",
-          "description": "Boxes, labels and sleeves made to fit your product."
-        },
-        "stationery": {
-          "title": "Business stationery",
-          "description": "Cards, letterheads and envelopes that represent your brand."
-        },
-        "binding": {
-          "title": "Binding & finishing",
-          "description": "Lamination, folding, stitching and trimming for a finished result."
-        }
+        "digital": "Digital printing",
+        "clothBanner": "Cloth banner printing",
+        "offset": "Offset printing (press)",
+        "metal": "Metal printing",
+        "paperCutting": "Paper cutting",
+        "dieCutting": "Die-cutting",
+        "perforating": "Perforating",
+        "lamination": "Lamination",
+        "binding": "Binding"
       }
     },
-    "process": {
-      "title": "How it works",
-      "subtitle": "A simple process from artwork to delivery.",
-      "steps": {
-        "upload": {
-          "title": "Send your files",
-          "description": "Share your artwork and tell us the size, quantity and paper."
-        },
-        "proof": {
-          "title": "Approve the proof",
-          "description": "Review a proof and sign off before anything goes to press."
-        },
-        "print": {
-          "title": "We print",
-          "description": "Your job is printed and checked against the approved proof."
-        },
-        "deliver": {
-          "title": "Delivery",
-          "description": "Collect your order or have it delivered to you."
-        }
-      }
-    },
-    "why": {
-      "title": "Why work with us",
-      "points": {
-        "quality": {
-          "title": "Consistent quality",
-          "description": "Colour and registration are checked on every run."
-        },
-        "pricing": {
-          "title": "Clear pricing",
-          "description": "A straightforward quote before we start, with no surprises."
-        },
-        "turnaround": {
-          "title": "Dependable turnaround",
-          "description": "Realistic deadlines that we stick to."
-        }
-      }
-    },
-    "cta": {
-      "title": "Ready to start your next print job?",
-      "subtitle": "Tell us what you need and we will send you a quote.",
-      "button": "Request a quote"
+    "contact": {
+      "title": "Have something to print?",
+      "subtitle": "Bring your file, or just the idea. Tell us the size and quantity and we will give you a price.",
+      "whatsapp": "WhatsApp"
     }
   },
   "dashboard": {

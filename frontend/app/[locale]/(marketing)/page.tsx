@@ -1,19 +1,26 @@
-import { initLocale } from "@/i18n/static";
-import CtaBanner from "@/features/landing/components/CtaBanner";
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+
+import Contact from "@/features/landing/components/Contact";
 import Hero from "@/features/landing/components/Hero";
-import Process from "@/features/landing/components/Process";
+import Products from "@/features/landing/components/Products";
 import Services from "@/features/landing/components/Services";
-import WhyUs from "@/features/landing/components/WhyUs";
+import { initLocale } from "@/i18n/static";
+
+export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
+  const locale = await initLocale(params);
+  const t = await getTranslations({ locale, namespace: "landing.meta" });
+  return { description: t("description") };
+}
 
 export default async function HomePage({ params }: PageProps<"/[locale]">) {
   await initLocale(params);
   return (
     <>
       <Hero />
+      <Products />
       <Services />
-      <Process />
-      <WhyUs />
-      <CtaBanner />
+      <Contact />
     </>
   );
 }

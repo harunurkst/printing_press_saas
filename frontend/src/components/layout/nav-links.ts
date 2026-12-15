@@ -1,6 +1,5 @@
 export const NAV_LINKS = [
+  { key: "products", href: "/#products" },
   { key: "services", href: "/#services" },
-  { key: "process", href: "/#process" },
-  { key: "about", href: "/about" },
-  { key: "contact", href: "/contact" },
+  { key: "contact", href: "/#contact" },
 ] as const;

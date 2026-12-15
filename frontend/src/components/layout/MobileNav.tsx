@@ -43,17 +43,12 @@ export default function MobileNav() {
         </nav>
         <div className="mt-6 flex flex-col gap-2">
           <Button variant="outline" asChild>
-            <Link href="/dashboard" onClick={close}>
-              {t("dashboard")}
-            </Link>
-          </Button>
-          <Button variant="outline" asChild>
             <Link href="/login" onClick={close}>
               {t("signIn")}
             </Link>
           </Button>
           <Button asChild>
-            <Link href="/contact" onClick={close}>
+            <Link href="/#contact" onClick={close}>
               {t("getQuote")}
             </Link>
           </Button>

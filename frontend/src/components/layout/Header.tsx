@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { SITE_NAME } from "@/lib/constants";
 
+import LocaleSwitcher from "./LocaleSwitcher";
 import MobileNav from "./MobileNav";
 import { NAV_LINKS } from "./nav-links";
 
@@ -18,7 +19,7 @@ export default function Header() {
           <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg">
             <Printer className="size-4" />
           </span>
-          <span className="font-heading text-lg">{SITE_NAME}</span>
+          <span className="font-heading whitespace-nowrap sm:text-lg">{SITE_NAME}</span>
         </Link>
 
         <nav aria-label={t("main")} className="hidden items-center gap-1 md:flex">
@@ -30,14 +31,12 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <LocaleSwitcher />
           <Button variant="ghost" className="hidden sm:inline-flex" asChild>
             <Link href="/login">{t("signIn")}</Link>
           </Button>
-          <Button variant="outline" className="hidden sm:inline-flex" asChild>
-            <Link href="/dashboard">{t("dashboard")}</Link>
-          </Button>
           <Button className="hidden sm:inline-flex" asChild>
-            <Link href="/contact">{t("getQuote")}</Link>
+            <Link href="/#contact">{t("getQuote")}</Link>
           </Button>
           <MobileNav />
         </div>

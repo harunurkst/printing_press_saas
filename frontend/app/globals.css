@@ -365,3 +365,22 @@
     @apply font-sans;
   }
 }
+
+/* Fades an element up as it scrolls into view. Browsers without scroll-driven animations, and
+ * visitors who ask for reduced motion, simply see it in place. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+
+@utility reveal-on-scroll {
+  @supports (animation-timeline: view()) {
+    @media screen and (prefers-reduced-motion: no-preference) {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
