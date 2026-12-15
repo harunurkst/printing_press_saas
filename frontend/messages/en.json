@@ -513,7 +513,7 @@
   },
   "settings": {
     "title": "Settings",
-    "description": "Lists used on memos and in the accounts, and the press details printed on memos.",
+    "description": "Lists used on memos and in the accounts, and your press details.",
     "sections": {
       "title": "Sections",
       "description": "Your press's departments, chosen on each memo."
@@ -540,7 +540,7 @@
     },
     "press": {
       "title": "Press details",
-      "description": "Printed on every memo. Blank fields are left off.",
+      "description": "Your press's details. The printed memo has its own fixed heading and contacts, so changes here don't appear on it.",
       "name": "Press name",
       "phone": "Phone numbers",
       "address": "Address",
