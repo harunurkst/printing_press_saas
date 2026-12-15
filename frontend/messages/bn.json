@@ -371,7 +371,9 @@
       "setDueDate": "তারিখ দিন",
       "paidOlder": "মেমো #{memo}-এর বাকি শোধ হয়েছে",
       "remainingDue": "এরপর বাকি:",
-      "dueDateHistory": "পরিশোধের তারিখ পরিবর্তন"
+      "dueDateHistory": "পরিশোধের তারিখ পরিবর্তন",
+      "oldDueDate": "আগের পরিশোধের তারিখ",
+      "dateOnLatest": "এখন মেমো #{memo}-এর তারিখ প্রযোজ্য"
     },
     "payment": {
       "title": "মেমো #{memo}-এর টাকা জমা",

@@ -97,6 +97,8 @@ export type InvoiceDetail = {
   payment_status: PaymentStatus;
   payments: Payment[];
   due_date_changes: DueDateChange[];
+  /** The customer's newer unpaid memo; its payment date counts instead of this one's. */
+  latest_due_memo: { id: number; memo_no: number } | null;
   /** Older unpaid memos of this customer, oldest first. */
   previous_memos: PreviousMemo[];
   previous_due: string;

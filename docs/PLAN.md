@@ -139,6 +139,9 @@ Custom per-tenant roles are a later feature only if a press actually needs them.
     due left after it.
 13. **The printed memo shows only totals** (total, previous due, paid, due). Single payments,
     payment dates and due date changes are internal and never printed.
+14. **The latest memo's payment date counts.** Once a customer has a newer unpaid memo, the older
+    memos' payment dates stay on record but are no longer shown as overdue or asked for; they
+    point to the newer memo (`latest_due_memo`). Balances and payments are not affected.
 
 **API (`/api/v1/`)**
 - `GET /customers/?mobile=017…` lookup · `GET/POST/PATCH /customers/`

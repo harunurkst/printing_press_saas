@@ -258,9 +258,11 @@ class InvoiceDetailSerializer(InvoiceListSerializer):
         unpaid = sum((m.due for m in memos), ZERO)  # type: ignore[attr-defined]
         paid: Decimal = invoice.paid  # type: ignore[attr-defined]
         due: Decimal = invoice.due  # type: ignore[attr-defined]
+        latest = services.latest_due_memo(invoice)
         amount = money().to_representation
         return {
             **data,
+            "latest_due_memo": {"id": latest.pk, "memo_no": latest.memo_no} if latest else None,
             "previous_memos": PreviousMemoSerializer(memos, many=True).data,
             "previous_due": amount(previous),
             # This memo plus what was brought forward, what has been taken towards that, and

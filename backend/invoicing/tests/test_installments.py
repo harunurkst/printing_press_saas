@@ -176,3 +176,34 @@ def test_set_due_date_of_another_press_is_404(api, org, other_org, owner, make_u
     )
     assert resp.status_code == 404
     assert Invoice.objects.get(pk=foreign.pk).due_date_changes.count() == 0
+
+
+# --- the latest memo's payment date is the one that counts ------------------------------------
+
+
+def latest_due_memo(api, user, memo):
+    return api(user).get(f"{INVOICES}{memo.pk}/").data["latest_due_memo"]
+
+
+def test_a_newer_unpaid_memo_takes_over_the_payment_date(api, org, owner):
+    first = make_invoice(org, owner, total="500", payment_due_date=promised(365))
+    assert latest_due_memo(api, owner, first) is None
+
+    second = make_invoice(org, owner, total="1000", payment_due_date=promised(400))
+    third = make_invoice(org, owner, total="200")
+    make_invoice(org, owner, total="900", mobile="01811111111", name="Karim")  # someone else
+
+    expected = {"id": third.pk, "memo_no": third.memo_no}
+    assert latest_due_memo(api, owner, first) == expected
+    assert latest_due_memo(api, owner, second) == expected
+    assert latest_due_memo(api, owner, third) is None
+    first.refresh_from_db()
+    assert first.payment_due_date == promised(365)  # the old date stays on record
+
+
+def test_the_date_returns_to_the_older_memo_when_the_newer_is_cancelled(api, org, owner):
+    first = make_invoice(org, owner, total="500")
+    second = make_invoice(org, owner, total="1000")
+    services.cancel_invoice(org, owner, second.pk, reason="Mistake")
+
+    assert latest_due_memo(api, owner, first) is None
