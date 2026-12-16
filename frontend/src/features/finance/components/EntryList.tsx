@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { parseAsBoolean, parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { useState } from "react";
 
+import DateInput from "@/components/forms/DateInput";
 import Money from "@/components/common/Money";
 import Pager from "@/components/common/Pager";
 import EmptyState from "@/components/feedback/EmptyState";
@@ -14,7 +15,6 @@ import PageHeader from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -32,7 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import Can from "@/features/rbac/components/Can";
-import { useDateFormat } from "@/lib/dates";
+import { isFilterDate, useDateFormat } from "@/lib/dates";
 import { PERMISSIONS } from "@/lib/rbac/permissions";
 import { cn } from "@/lib/utils";
 
@@ -109,22 +109,20 @@ export default function EntryList({ kind }: { kind: EntryKind }) {
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="entry-from">{tf("from")}</Label>
-            <Input
+            <DateInput
               id="entry-from"
-              type="date"
               className="w-40"
               value={filters.from}
-              onChange={(e) => void setFilters({ from: e.target.value, page: 1 })}
+              onChange={(v) => isFilterDate(v) && void setFilters({ from: v, page: 1 })}
             />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="entry-to">{tf("to")}</Label>
-            <Input
+            <DateInput
               id="entry-to"
-              type="date"
               className="w-40"
               value={filters.to}
-              onChange={(e) => void setFilters({ to: e.target.value, page: 1 })}
+              onChange={(v) => isFilterDate(v) && void setFilters({ to: v, page: 1 })}
             />
           </div>
           <Button

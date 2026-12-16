@@ -3,7 +3,7 @@
 import type { KeyboardEvent } from "react";
 
 const FOCUSABLE =
-  "input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), button[role=combobox]:not([disabled])";
+  "input:not([disabled]):not([type=hidden]):not([tabindex='-1']), select:not([disabled]), textarea:not([disabled]), button[role=combobox]:not([disabled])";
 
 /**
  * Counter-style keyboard flow for a form: Enter moves to the next field instead of

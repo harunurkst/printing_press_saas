@@ -1,5 +1,7 @@
 """Invoice business rules. Every write to invoicing data goes through these functions."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date as Date
 from datetime import timedelta
@@ -19,6 +21,7 @@ from invoicing.models import (
     Customer,
     DueDateChange,
     Invoice,
+    InvoiceChange,
     InvoiceItem,
     InvoiceStatus,
     OrderStatus,
@@ -44,10 +47,11 @@ class CustomerInput:
 @dataclass(frozen=True)
 class ItemInput:
     description: str
-    quantity: Decimal
-    unit_price: Decimal
+    quantity: Decimal | None
+    unit_price: Decimal | None
     section_id: int
     gsm: int | None = None  # paper weight; not every line is paper
+    line_total: Decimal | None = None  # typed by hand, only when there is no unit_price
 
 
 def _money(value: Decimal) -> Decimal:
@@ -77,6 +81,19 @@ def _check_promised_dates(memo_date: Date, **promised: Date | None) -> None:
             raise BusinessError("This date cannot be before the memo date.", field=field)
 
 
+def _line_total(item: ItemInput) -> Decimal:
+    """Quantity x rate, or the price typed in by hand. Never both, so neither can disagree."""
+    if item.quantity is not None and item.quantity <= 0:
+        raise BusinessError("Quantity must be above 0.", field="items")
+    if item.unit_price is None:
+        if item.line_total is None or item.line_total < 0:
+            raise BusinessError("Enter a rate, or the total price of the item.", field="items")
+        return _money(item.line_total)
+    if item.quantity is None or item.unit_price < 0 or item.line_total is not None:
+        raise BusinessError("Enter either quantity and rate, or only the price.", field="items")
+    return _money(item.quantity * item.unit_price)
+
+
 def _build_items(org: Organization, items: list[ItemInput]) -> tuple[list[InvoiceItem], Decimal]:
     if not items:
         raise BusinessError("Add at least one item.", field="items")
@@ -90,8 +107,6 @@ def _build_items(org: Organization, items: list[ItemInput]) -> tuple[list[Invoic
         raise BusinessError("Choose a valid section for every item.", field="items")
     rows = []
     for position, item in enumerate(items, start=1):
-        if item.quantity <= 0 or item.unit_price < 0:
-            raise BusinessError("Quantity must be above 0 and price not negative.", field="items")
         rows.append(
             InvoiceItem(
                 position=position,
@@ -99,7 +114,7 @@ def _build_items(org: Organization, items: list[ItemInput]) -> tuple[list[Invoic
                 description=item.description.strip(),
                 quantity=item.quantity,
                 unit_price=item.unit_price,
-                line_total=_money(item.quantity * item.unit_price),
+                line_total=_line_total(item),
                 gsm=item.gsm,
             )
         )
@@ -109,6 +124,62 @@ def _build_items(org: Organization, items: list[ItemInput]) -> tuple[list[Invoic
 def _check_discount(discount: Decimal, subtotal: Decimal) -> None:
     if discount < 0 or discount > subtotal:
         raise BusinessError("Discount must be between 0 and the subtotal.", field="discount")
+
+
+# What the edit history follows. Customer details are a snapshot that never changes.
+TRACKED_FIELDS = (
+    "date",
+    "delivery_date",
+    "payment_due_date",
+    "discount",
+    "total",
+    "note",
+    "order_status",
+    "status",
+    "cancel_reason",
+)
+
+
+def _plain(value: object) -> str | None:
+    """A stored value as JSON keeps it (dates and money as strings)."""
+    if value is None:
+        return None
+    return value.isoformat() if isinstance(value, Date) else str(value)
+
+
+def _snapshot(invoice_id: int) -> dict:
+    # Read back from the database, so both sides of a comparison are formatted alike.
+    invoice = Invoice.objects.prefetch_related("items__section").get(pk=invoice_id)
+    values: dict = {field: _plain(getattr(invoice, field)) for field in TRACKED_FIELDS}
+    values["items"] = [
+        {
+            "section": item.section.name,
+            "description": item.description,
+            "gsm": item.gsm,
+            "quantity": _plain(item.quantity),
+            "unit_price": _plain(item.unit_price),
+            "line_total": _plain(item.line_total),
+        }
+        for item in invoice.items.all()
+    ]
+    return values
+
+
+@contextmanager
+def _recording_changes(org: Organization, user: User, invoice: Invoice) -> Iterator[None]:
+    """Keep what the block changed on the memo. Use inside the transaction that changes it."""
+    before = _snapshot(invoice.pk)
+    yield
+    after = _snapshot(invoice.pk)
+    changes = [
+        {"field": field, "old": old, "new": after[field]}
+        for field, old in before.items()
+        if old != after[field]
+    ]
+    if changes:
+        InvoiceChange.objects.create(
+            organization=org, created_by=user, invoice=invoice, changes=changes
+        )
 
 
 def _upsert_customer(org: Organization, user: User, data: CustomerInput) -> Customer:
@@ -326,15 +397,16 @@ def update_invoice(
     if total < paid:
         raise BusinessError(f"Total cannot be less than the {paid} already paid.", field="items")
 
-    invoice.date, invoice.delivery_date = date, delivery_date
-    _change_due_date(org, user, invoice, payment_due_date)
-    invoice.subtotal, invoice.discount, invoice.total = subtotal, discount, total
-    invoice.note = note.strip()
-    invoice.save()
-    invoice.items.all().delete()
-    for row in rows:
-        row.invoice = invoice
-    InvoiceItem.objects.bulk_create(rows)
+    with _recording_changes(org, user, invoice):
+        invoice.date, invoice.delivery_date = date, delivery_date
+        _change_due_date(org, user, invoice, payment_due_date)
+        invoice.subtotal, invoice.discount, invoice.total = subtotal, discount, total
+        invoice.note = note.strip()
+        invoice.save()
+        invoice.items.all().delete()
+        for row in rows:
+            row.invoice = invoice
+        InvoiceItem.objects.bulk_create(rows)
     return invoice
 
 
@@ -368,7 +440,8 @@ def set_payment_due_date(
     if invoice.total - _paid(invoice) <= 0:
         raise BusinessError("This memo is fully paid, so it needs no payment date.")
     _check_next_due_date(invoice, date, "payment_due_date")
-    _change_due_date(org, user, invoice, date)
+    with _recording_changes(org, user, invoice):
+        _change_due_date(org, user, invoice, date)
     return invoice
 
 
@@ -376,8 +449,9 @@ def set_payment_due_date(
 def set_order_status(org: Organization, user: User, invoice_id: int, *, status: str) -> Invoice:
     """Move the job to any stage; staff may step back (e.g. Ready -> Working for a reprint)."""
     invoice = _locked_invoice(org, invoice_id)
-    invoice.order_status = OrderStatus(status)
-    invoice.save(update_fields=["order_status", "updated_at"])
+    with _recording_changes(org, user, invoice):
+        invoice.order_status = OrderStatus(status)
+        invoice.save(update_fields=["order_status", "updated_at"])
     return invoice
 
 
@@ -408,7 +482,8 @@ def add_payment(
         raise BusinessError(f"Amount cannot be more than the due ({payable}).", field="amount")
     if next_due_date and amount < payable:
         _check_next_due_date(invoice, next_due_date, "next_due_date")
-        _change_due_date(org, user, invoice, next_due_date)
+        with _recording_changes(org, user, invoice):
+            _change_due_date(org, user, invoice, next_due_date)
     return _pay_oldest_first(
         org, user, invoice, dues, amount=amount, method=method, note=note.strip()
     )
@@ -438,13 +513,14 @@ def cancel_invoice(
             kind=PaymentKind.REFUND,
             note="Refund on cancel",
         )
-    invoice.status = InvoiceStatus.CANCELLED
-    invoice.cancel_reason = reason
-    invoice.cancelled_at = timezone.now()
-    invoice.cancelled_by = user
-    invoice.save(
-        update_fields=["status", "cancel_reason", "cancelled_at", "cancelled_by", "updated_at"]
-    )
+    with _recording_changes(org, user, invoice):
+        invoice.status = InvoiceStatus.CANCELLED
+        invoice.cancel_reason = reason
+        invoice.cancelled_at = timezone.now()
+        invoice.cancelled_by = user
+        invoice.save(
+            update_fields=["status", "cancel_reason", "cancelled_at", "cancelled_by", "updated_at"]
+        )
     return invoice
 
 

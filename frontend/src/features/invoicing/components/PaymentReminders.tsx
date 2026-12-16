@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import PhoneLink from "@/components/common/PhoneLink";
 import Money from "@/components/common/Money";
 import Pager from "@/components/common/Pager";
 import ErrorState from "@/components/feedback/ErrorState";
@@ -58,7 +59,9 @@ function ReminderTable({ noDate }: { noDate: boolean }) {
                     {r.customer_name}
                   </Link>
                 </TableCell>
-                <TableCell className="tabular-nums">{r.customer_mobile}</TableCell>
+                <TableCell>
+                  <PhoneLink mobile={r.customer_mobile} />
+                </TableCell>
                 <TableCell>
                   <Link href={invoiceHref(r.id)} className="tabular-nums underline">
                     #{r.memo_no}

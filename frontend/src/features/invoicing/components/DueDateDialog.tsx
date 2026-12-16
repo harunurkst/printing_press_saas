@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { FormDateInput } from "@/components/forms/DateInput";
 import Money from "@/components/common/Money";
 import FieldErrorText from "@/components/forms/FieldErrorText";
 import FormAlert from "@/components/forms/FormAlert";
@@ -20,7 +21,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { useServerErrors } from "@/hooks/useServerErrors";
 import { todayInDhaka } from "@/lib/dates";
 
@@ -41,7 +41,7 @@ export default function DueDateDialog({
   const t = useTranslations("invoicing.dueDate");
   const current = invoice.payment_due_date ?? "";
   const mutation = useSetPaymentDueDate(invoice.id);
-  const { register, handleSubmit, setError, formState } = useForm({
+  const { control, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(z.object({ date: nextDueDateField(todayInDhaka(), current) })),
     values: { date: current },
   });
@@ -72,12 +72,12 @@ export default function DueDateDialog({
             <FormAlert messages={serverErrors.messages} />
             <Field data-invalid={!!formState.errors.date}>
               <FieldLabel htmlFor="next-due-date">{t("date")}</FieldLabel>
-              <Input
+              <FormDateInput
                 id="next-due-date"
-                type="date"
+                control={control}
+                name="date"
                 min={todayInDhaka()}
                 autoFocus
-                {...register("date")}
               />
               <FieldDescription>{t("hint")}</FieldDescription>
               <FieldErrorText message={formState.errors.date?.message} />

@@ -15,6 +15,7 @@ export const PERMISSIONS = {
   INVOICE_CANCEL: "invoice.cancel",
   INVOICE_STATUS: "invoice.status",
   INVOICE_REMINDERS: "invoice.reminders",
+  INVOICE_HISTORY: "invoice.history",
 
   FINANCE_VIEW: "finance.view",
   FINANCE_CREATE: "finance.create",

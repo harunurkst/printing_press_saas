@@ -153,10 +153,10 @@ export default function InvoicePrint() {
                       </td>
                     )}
                     <td className="py-1.5 print:py-1 text-right tabular-nums">
-                      {Number(item.quantity)}
+                      {item.quantity === null ? "" : Number(item.quantity)}
                     </td>
                     <td className="py-1.5 print:py-1 text-right">
-                      <Money value={item.unit_price} />
+                      {item.unit_price !== null && <Money value={item.unit_price} />}
                     </td>
                     <td className="py-1.5 print:py-1 text-right">
                       <Money value={item.line_total} />

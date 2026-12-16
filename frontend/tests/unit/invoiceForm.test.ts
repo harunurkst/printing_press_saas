@@ -16,8 +16,24 @@ const valid: InvoiceFormValues = {
   deliveryDate: "2026-12-16",
   paymentDueDate: "",
   items: [
-    { section: "3", description: "Visiting card", gsm: "300", quantity: "500", unitPrice: "1.50" },
-    { section: "4", description: "Binding", gsm: "", quantity: "1", unitPrice: "0" },
+    {
+      section: "3",
+      description: "Visiting card",
+      gsm: "300",
+      priceMode: "rate",
+      quantity: "500",
+      unitPrice: "1.50",
+      amount: "",
+    },
+    {
+      section: "4",
+      description: "Binding",
+      gsm: "",
+      priceMode: "rate",
+      quantity: "1",
+      unitPrice: "0",
+      amount: "",
+    },
   ],
   discount: "",
   advance: "300",
@@ -48,7 +64,7 @@ describe("invoiceFormSchema", () => {
       mobile: "123",
       items: [
         EMPTY_ITEM,
-        { section: "3", description: "x", gsm: "", quantity: "0", unitPrice: "1" },
+        { ...EMPTY_ITEM, section: "3", description: "x", quantity: "0", unitPrice: "1" },
       ],
     });
     const paths = result.error?.issues.map((i) => i.path.join("."));
@@ -66,7 +82,7 @@ describe("invoiceFormSchema", () => {
 
 describe("gsm", () => {
   it.each(["0", "-80", "80.5", "abc", "40000"])("rejects %s", (gsm) => {
-    const items = [{ section: "3", description: "Card", gsm, quantity: "1", unitPrice: "10" }];
+    const items = [{ ...EMPTY_ITEM, section: "3", description: "Card", gsm, unitPrice: "10" }];
     const result = invoiceFormSchema.safeParse({ ...valid, items });
     expect(result.error?.issues.map((i) => i.path.join("."))).toContain("items.0.gsm");
   });
@@ -105,5 +121,46 @@ describe("toCreateInput", () => {
       advance_amount: "300",
       advance_method: "bkash",
     });
+  });
+});
+
+describe("manual price", () => {
+  const manual = {
+    ...EMPTY_ITEM,
+    section: "3",
+    description: "Banner",
+    priceMode: "total" as const,
+    quantity: "",
+    amount: "750",
+  };
+
+  it("needs neither quantity nor rate", () => {
+    const result = invoiceFormSchema.safeParse({ ...valid, items: [manual], advance: "750" });
+    expect(result.success).toBe(true);
+  });
+
+  it("requires the price", () => {
+    const result = invoiceFormSchema.safeParse({ ...valid, items: [{ ...manual, amount: "" }] });
+    expect(result.error?.issues.map((i) => i.path.join("."))).toContain("items.0.amount");
+  });
+
+  it("is sent as a line total with no rate", () => {
+    expect(toCreateInput({ ...valid, items: [manual] }).items).toEqual([
+      {
+        section: 3,
+        description: "Banner",
+        gsm: null,
+        quantity: null,
+        unit_price: null,
+        line_total: "750",
+      },
+    ]);
+  });
+});
+
+describe("dates typed wrongly", () => {
+  it("say how to type them", () => {
+    const result = invoiceFormSchema.safeParse({ ...valid, deliveryDate: "31/02" });
+    expect(result.error?.issues[0]?.message).toBe("validation.date");
   });
 });

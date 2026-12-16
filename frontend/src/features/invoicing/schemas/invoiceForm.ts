@@ -15,9 +15,9 @@ import {
 const optionalAmount = z.union([z.literal(""), amountField]);
 
 // "" = not set. ISO dates compare correctly as strings.
-const optionalDate = z.union([z.literal(""), isoDateField]);
+const optionalDate = z.union([z.literal(""), isoDateField], { error: "validation.date" });
 
-export const itemSchema = z.object({
+const itemFields = z.object({
   section: z.string().min(1, { error: "validation.section" }),
   description: z.string().trim().min(1, { error: "validation.required" }).max(255),
   // Paper weight; optional because not every line is paper. Whole number 1..32767 (API limit).
@@ -27,9 +27,31 @@ export const itemSchema = z.object({
     .refine((v) => v === "" || (/^\d{1,5}$/.test(v) && Number(v) >= 1 && Number(v) <= 32767), {
       error: "validation.gsm",
     }),
-  quantity: positiveQuantityField,
-  unitPrice: amountField,
+  priceMode: z.enum(["rate", "total"]),
+  quantity: z.string().trim(),
+  unitPrice: z.string().trim(),
+  /** The typed price, used when priceMode is "total". */
+  amount: z.string().trim(),
 });
+
+// Which fields must be filled in depends on how the line is priced. `when` makes this run even
+// if another field of the line is invalid, so every problem shows at once.
+export const itemSchema = itemFields.superRefine(
+  (v, ctx) => {
+    const check = (field: "quantity" | "unitPrice" | "amount", rule: z.ZodType) => {
+      const message = rule.safeParse(v[field]).error?.issues[0]?.message;
+      if (message) ctx.addIssue({ code: "custom", path: [field], message });
+    };
+    if (v.priceMode === "total") {
+      check("amount", amountField);
+      if (v.quantity) check("quantity", positiveQuantityField);
+    } else {
+      check("quantity", positiveQuantityField);
+      check("unitPrice", amountField);
+    }
+  },
+  { when: () => true },
+);
 
 /** `previousDueCents`: the customer's older unpaid memos, which an advance may also pay. */
 export const makeInvoiceFormSchema = (previousDueCents: bigint) =>
@@ -74,8 +96,10 @@ export const EMPTY_ITEM: InvoiceItemValues = {
   section: "",
   description: "",
   gsm: "",
+  priceMode: "rate",
   quantity: "1",
   unitPrice: "",
+  amount: "",
 };
 
 /** API error keys -> form fields. */
@@ -84,6 +108,7 @@ export const INVOICE_SERVER_FIELDS: ServerFieldMap = {
   "customer.name": "name",
   "customer.address": "address",
   "items.*.unit_price": "items.*.unitPrice",
+  "items.*.line_total": "items.*.amount",
   delivery_date: "deliveryDate",
   payment_due_date: "paymentDueDate",
   advance_amount: "advance",
@@ -97,8 +122,9 @@ function itemsToApi(items: InvoiceItemValues[]) {
     section: Number(i.section),
     description: i.description.trim(),
     gsm: i.gsm.trim() ? Number(i.gsm) : null,
-    quantity: i.quantity.trim(),
-    unit_price: i.unitPrice.trim(),
+    ...(i.priceMode === "total"
+      ? { quantity: i.quantity.trim() || null, unit_price: null, line_total: i.amount.trim() }
+      : { quantity: i.quantity.trim(), unit_price: i.unitPrice.trim() }),
   }));
 }
 
@@ -146,8 +172,10 @@ export function fromInvoice(invoice: InvoiceDetail): InvoiceFormValues {
       section: String(i.section.id),
       description: i.description,
       gsm: i.gsm === null ? "" : String(i.gsm),
-      quantity: trimDecimal(i.quantity),
-      unitPrice: trimDecimal(i.unit_price),
+      priceMode: i.unit_price === null ? ("total" as const) : ("rate" as const),
+      quantity: trimDecimal(i.quantity ?? ""),
+      unitPrice: trimDecimal(i.unit_price ?? ""),
+      amount: i.unit_price === null ? trimDecimal(i.line_total) : "",
     })),
     discount: trimDecimal(invoice.discount),
     advance: "",

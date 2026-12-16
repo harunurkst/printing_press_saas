@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, monthRange, todayInDhaka } from "@/lib/dates";
+import { formatDate, formatDateTime, monthRange, parseDate, todayInDhaka } from "@/lib/dates";
 
 describe("dates", () => {
   it("uses the Dhaka calendar day", () => {
@@ -14,20 +14,30 @@ describe("dates", () => {
   });
 
   it("formats ISO dates for display", () => {
-    expect(formatDate("2026-12-14")).toBe("14 Dec 2026");
+    expect(formatDate("2026-12-04")).toBe("04/12/2026");
+  });
+
+  it("formats timestamps day first, in Dhaka time", () => {
+    expect(formatDateTime("2026-12-13T20:30:00Z")).toMatch(/^14\/12\/2026, 2:30\sam$/i);
+  });
+
+  it("uses English digits in Bangla", () => {
+    expect(formatDateTime("2026-12-13T20:30:00Z", "bn")).not.toMatch(/[০-৯]/);
   });
 });
 
-describe("display language", () => {
-  it("shows Bangla month names with English digits", () => {
-    const text = formatDate("2026-12-14", "bn");
-    expect(text).toContain("14");
-    expect(text).toContain("2026");
-    expect(text).toMatch(/ডিসে/);
-    expect(text).not.toMatch(/[০-৯]/); // no Bangla digits
+describe("typed dates", () => {
+  it.each(["14/12/2026", "14-12-2026", "14.12.2026", "14122026", " 14/12/2026 "])(
+    "reads %s day first",
+    (text) => expect(parseDate(text)).toBe("2026-12-14"),
+  );
+
+  it("accepts one-digit days and months", () => {
+    expect(parseDate("4/1/2026")).toBe("2026-01-04");
   });
 
-  it("is English by default", () => {
-    expect(formatDate("2026-12-14")).toBe("14 Dec 2026");
-  });
+  it.each(["", "31/02/2026", "12/14/2026", "14/12/26", "2026-12-14", "14/12-2026"])(
+    "rejects %j",
+    (text) => expect(parseDate(text)).toBeNull(),
+  );
 });

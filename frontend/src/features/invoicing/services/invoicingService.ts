@@ -10,6 +10,7 @@ import type {
   InvoiceFilters,
   InvoiceListItem,
   InvoiceUpdateInput,
+  MemoChange,
   OrderStatus,
   PaymentMethod,
   PaymentReminder,
@@ -28,6 +29,10 @@ export function listReminders(noDate: boolean, page: number): Promise<Paginated<
 
 export function getInvoice(id: number): Promise<InvoiceDetail> {
   return axios.get(`/invoices/${id}/`);
+}
+
+export function listInvoiceHistory(id: number, page: number): Promise<Paginated<MemoChange>> {
+  return axios.get(`/invoices/${id}/history/`, { params: { page } });
 }
 
 export function createInvoice(input: InvoiceCreateInput): Promise<InvoiceDetail> {

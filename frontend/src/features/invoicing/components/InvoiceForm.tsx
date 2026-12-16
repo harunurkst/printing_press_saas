@@ -7,13 +7,14 @@ import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
+import { FormDateInput } from "@/components/forms/DateInput";
+import PhoneLink from "@/components/common/PhoneLink";
 import FieldErrorText from "@/components/forms/FieldErrorText";
 import FormAlert from "@/components/forms/FormAlert";
 import { enterToNextField } from "@/components/forms/useEnterToNextField";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "@/i18n/navigation";
 import { todayInDhaka } from "@/lib/dates";
@@ -80,8 +81,8 @@ export default function InvoiceForm({ invoice, initialMobile }: Props) {
     defaultValues: invoice ? fromInvoice(invoice) : emptyValues(initialMobile),
     mode: "onTouched",
   });
-  const { register, handleSubmit, setError, getValues, setValue, formState } = form;
-  const mobileValue = useWatch({ control: form.control, name: "mobile" });
+  const { control, register, handleSubmit, setError, getValues, setValue, formState } = form;
+  const mobileValue = useWatch({ control, name: "mobile" });
   if (mobileValue !== typedMobile) setTypedMobile(mobileValue);
   const serverErrors = useServerErrors(setError, INVOICE_FORM_FIELDS, INVOICE_SERVER_FIELDS);
 
@@ -132,7 +133,10 @@ export default function InvoiceForm({ invoice, initialMobile }: Props) {
             {isEdit ? (
               <p className="text-sm">
                 <span className="font-medium">{invoice.customer.name}</span>
-                <span className="text-muted-foreground"> · {invoice.customer.mobile}</span>
+                <span className="text-muted-foreground">
+                  {" · "}
+                  <PhoneLink mobile={invoice.customer.mobile} />
+                </span>
                 {invoice.customer.address && (
                   <span className="text-muted-foreground"> · {invoice.customer.address}</span>
                 )}
@@ -151,17 +155,17 @@ export default function InvoiceForm({ invoice, initialMobile }: Props) {
             <div className="grid gap-4 sm:grid-cols-3 lg:max-w-3xl">
               <Field data-invalid={!!formState.errors.date}>
                 <FieldLabel htmlFor="date">{t("date")}</FieldLabel>
-                <Input id="date" type="date" max={todayInDhaka()} {...register("date")} />
+                <FormDateInput id="date" control={control} name="date" max={todayInDhaka()} />
                 <FieldErrorText message={formState.errors.date?.message} />
               </Field>
               <Field data-invalid={!!formState.errors.deliveryDate}>
                 <FieldLabel htmlFor="deliveryDate">{t("deliveryDate")}</FieldLabel>
-                <Input id="deliveryDate" type="date" {...register("deliveryDate")} />
+                <FormDateInput id="deliveryDate" control={control} name="deliveryDate" />
                 <FieldErrorText message={formState.errors.deliveryDate?.message} />
               </Field>
               <Field data-invalid={!!formState.errors.paymentDueDate}>
                 <FieldLabel htmlFor="paymentDueDate">{t("paymentDueDate")}</FieldLabel>
-                <Input id="paymentDueDate" type="date" {...register("paymentDueDate")} />
+                <FormDateInput id="paymentDueDate" control={control} name="paymentDueDate" />
                 <FieldErrorText message={formState.errors.paymentDueDate?.message} />
               </Field>
             </div>

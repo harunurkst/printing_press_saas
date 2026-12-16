@@ -4,6 +4,7 @@ import { ArrowLeft, History, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 
+import DateInput from "@/components/forms/DateInput";
 import Money from "@/components/common/Money";
 import Pager from "@/components/common/Pager";
 import EmptyState from "@/components/feedback/EmptyState";
@@ -13,7 +14,6 @@ import PageHeader from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -31,7 +31,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Link } from "@/i18n/navigation";
-import { useDateFormat } from "@/lib/dates";
+import { isFilterDate, useDateFormat } from "@/lib/dates";
 import { formatQuantity } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -115,22 +115,20 @@ export default function MovementList() {
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="move-from">{t("from")}</Label>
-            <Input
+            <DateInput
               id="move-from"
-              type="date"
               className="w-40"
               value={filters.from}
-              onChange={(e) => void setFilters({ from: e.target.value, page: 1 })}
+              onChange={(v) => isFilterDate(v) && void setFilters({ from: v, page: 1 })}
             />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="move-to">{t("to")}</Label>
-            <Input
+            <DateInput
               id="move-to"
-              type="date"
               className="w-40"
               value={filters.to}
-              onChange={(e) => void setFilters({ to: e.target.value, page: 1 })}
+              onChange={(v) => isFilterDate(v) && void setFilters({ to: v, page: 1 })}
             />
           </div>
         </div>
