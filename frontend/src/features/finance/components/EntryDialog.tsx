@@ -7,6 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { FormDateInput } from "@/components/forms/DateInput";
 import { useServerErrors } from "@/hooks/useServerErrors";
 import FieldErrorText from "@/components/forms/FieldErrorText";
 import FormAlert from "@/components/forms/FormAlert";
@@ -146,7 +147,7 @@ export default function EntryDialog({
             </div>
             <Field data-invalid={!!formState.errors.date}>
               <FieldLabel htmlFor="entry-date">{tf("date")}</FieldLabel>
-              <Input id="entry-date" type="date" max={todayInDhaka()} {...register("date")} />
+              <FormDateInput id="entry-date" control={control} name="date" max={todayInDhaka()} />
               <FieldErrorText message={formState.errors.date?.message} />
             </Field>
             <Field>

@@ -4,6 +4,7 @@ import { Ban, CalendarClock, CreditCard, FileQuestion, Pencil, Printer } from "l
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import PhoneLink from "@/components/common/PhoneLink";
 import Money from "@/components/common/Money";
 import EmptyState from "@/components/feedback/EmptyState";
 import ErrorState from "@/components/feedback/ErrorState";
@@ -33,6 +34,7 @@ import { useIdParam } from "../hooks/useIdParam";
 
 import CancelInvoiceDialog from "./CancelInvoiceDialog";
 import DueDateDialog from "./DueDateDialog";
+import MemoHistory from "./MemoHistory";
 import OrderStatusBadge from "./OrderStatusBadge";
 import OrderStatusSelect from "./OrderStatusSelect";
 import PaymentDialog from "./PaymentDialog";
@@ -157,7 +159,7 @@ export default function InvoiceDetailView() {
                   </Link>
                 </Info>
                 <Info label={t("mobile")}>
-                  <span className="tabular-nums">{inv.customer.mobile}</span>
+                  <PhoneLink mobile={inv.customer.mobile} />
                 </Info>
                 <Info label={t("createdBy")}>{inv.created_by}</Info>
                 <Info label={t("deliveryDate")}>
@@ -192,10 +194,10 @@ export default function InvoiceDetailView() {
                       <TableCell className="text-right tabular-nums">{item.gsm ?? "—"}</TableCell>
                     )}
                     <TableCell className="text-right tabular-nums">
-                      {Number(item.quantity)}
+                      {item.quantity === null ? "—" : Number(item.quantity)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Money value={item.unit_price} />
+                      {item.unit_price === null ? "—" : <Money value={item.unit_price} />}
                     </TableCell>
                     <TableCell className="text-right">
                       <Money value={item.line_total} />
@@ -233,6 +235,10 @@ export default function InvoiceDetailView() {
               </TableFooter>
             </Table>
           </Card>
+
+          <Can permission={PERMISSIONS.INVOICE_HISTORY}>
+            <MemoHistory invoiceId={inv.id} />
+          </Can>
         </div>
 
         <div className="space-y-4">

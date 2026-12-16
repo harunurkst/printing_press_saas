@@ -52,8 +52,10 @@ export type InvoiceItem = {
   section: { id: number; name: string };
   /** Paper weight; null when the line isn't paper. */
   gsm: number | null;
-  quantity: string;
-  unit_price: string;
+  /** Null when the price was typed in and no quantity given. */
+  quantity: string | null;
+  /** Null when the price was typed in rather than quantity x rate. */
+  unit_price: string | null;
   line_total: string;
 };
 
@@ -136,8 +138,10 @@ export type InvoiceItemInput = {
   section: number;
   description: string;
   gsm: number | null;
-  quantity: string;
-  unit_price: string;
+  quantity: string | null;
+  unit_price: string | null;
+  /** Only with a null unit_price. */
+  line_total?: string;
 };
 
 export type InvoiceCreateInput = {
@@ -174,4 +178,39 @@ export type InvoiceFilters = {
   date_to?: string;
   section?: number;
   customer?: number;
+};
+
+/** A memo line as it was before or after a change. */
+export type ItemSnapshot = {
+  section: string;
+  description: string;
+  gsm: number | null;
+  quantity: string | null;
+  unit_price: string | null;
+  line_total: string;
+};
+
+export type MemoFieldChange =
+  | { field: "items"; old: ItemSnapshot[]; new: ItemSnapshot[] }
+  | {
+      field:
+        | "date"
+        | "delivery_date"
+        | "payment_due_date"
+        | "discount"
+        | "total"
+        | "note"
+        | "order_status"
+        | "status"
+        | "cancel_reason";
+      old: string | null;
+      new: string | null;
+    };
+
+/** One saved change of a memo. */
+export type MemoChange = {
+  id: number;
+  changes: MemoFieldChange[];
+  changed_at: string;
+  changed_by: string;
 };

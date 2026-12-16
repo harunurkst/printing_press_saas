@@ -81,6 +81,7 @@ al_karim_soft/
 | Invoice: take payment | ✓ | ✓ | ✓ | | |
 | Invoice: cancel | ✓ | ✓ | | | |
 | Payment reminders | ✓ | | | | |
+| Invoice: edit history | ✓ | | | | |
 | Stock: view | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Stock: in / out / adjust | ✓ | ✓ | | ✓ | |
 | Expense & other income: view / record | ✓ | ✓ | ✓ | | |
@@ -102,7 +103,7 @@ Custom per-tenant roles are a later feature only if a press actually needs them.
   `payment_due_date` (not before the memo date), `order_status` (`pending` / `working` /
   `ready` / `delivered`; any stage may be picked, frozen once the memo is cancelled).
 - `InvoiceItem`: invoice FK, `section` FK (each line has its own section), description,
-  gsm, quantity, unit_price, line_total.
+  gsm, quantity, unit_price, line_total (`unit_price` null = price typed by hand, rule 16).
 - `Payment`: invoice FK, `kind` (payment / refund), amount (> 0), paid_at, method
   (cash / bKash / Nagad / bank), received_by, note.
 - Memo numbering: no extra table. `create_invoice` locks the Organization row
@@ -148,7 +149,16 @@ Custom per-tenant roles are a later feature only if a press actually needs them.
     when the date has passed or is within 3 days. If that memo has no date, the customer is listed
     under "no date". In the app only; no SMS or email.
 
+16. **A line is priced one of two ways:** quantity × rate (server computes the total), or a total
+    typed in by hand (no rate; quantity optional). Sending both a rate and a total is rejected.
+17. **Edit history (owner only).** Every saved change to a memo after it is created (lines, memo,
+    delivery and payment dates, discount, total, note, order status, cancel) is kept as an
+    `InvoiceChange` row: old and new values, who, when. Never edited or deleted. Payments are not
+    repeated there; they are already listed on the memo. Changes made before this was added are
+    not in it.
+
 **API (`/api/v1/`)**
+- `GET /invoices/{id}/history/` (`invoice.history`)
 - `GET /customers/?mobile=017…` lookup · `GET/POST/PATCH /customers/`
 - `GET/POST /sections/`
 - `GET/POST /invoices/`, `GET/PATCH /invoices/{id}/` (filters: date range, section of any line, status, order status, due only, mobile)

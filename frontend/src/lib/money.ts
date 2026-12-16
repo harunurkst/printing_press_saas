@@ -30,15 +30,29 @@ export function lineTotal(quantity: string, unitPrice: string): bigint | null {
   return (qty * price + 500n) / 1000n;
 }
 
+export type PricedLine = {
+  quantity: string;
+  unitPrice: string;
+  /** "total": the price is typed into `amount` instead of worked out from quantity x rate. */
+  priceMode?: "rate" | "total";
+  amount?: string;
+};
+
+export function itemTotal(item: PricedLine): bigint | null {
+  return item.priceMode === "total"
+    ? toCents(item.amount ?? "")
+    : lineTotal(item.quantity, item.unitPrice);
+}
+
 export type InvoiceTotals = { subtotal: bigint; total: bigint; due: bigint };
 
 /** Preview of the totals the server will compute. Invalid/blank values count as zero. */
 export function invoiceTotals(
-  items: readonly { quantity: string; unitPrice: string }[],
+  items: readonly PricedLine[],
   discount: string,
   advance: string,
 ): InvoiceTotals {
-  const subtotal = items.reduce((sum, i) => sum + (lineTotal(i.quantity, i.unitPrice) ?? 0n), 0n);
+  const subtotal = items.reduce((sum, i) => sum + (itemTotal(i) ?? 0n), 0n);
   const total = subtotal - (toCents(discount) ?? 0n);
   return { subtotal, total, due: total - (toCents(advance) ?? 0n) };
 }

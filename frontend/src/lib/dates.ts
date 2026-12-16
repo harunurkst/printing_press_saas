@@ -8,31 +8,23 @@ const TIME_ZONE = "Asia/Dhaka";
 
 const isoFormatter = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE });
 
-// Dates read in the UI language (Bangla month names in "bn"), but digits stay English
-// ("-u-nu-latn") in every language, matching what staff type and what's printed.
+// Dates are shown as DD/MM/YYYY in every language. Only "am/pm" follows the UI language, and
+// digits stay English ("-u-nu-latn"), matching what staff type and what's printed.
 const INTL_LOCALE: Record<string, string> = { en: "en-GB", bn: "bn-BD-u-nu-latn" };
-const formatterCache = new Map<
-  string,
-  { date: Intl.DateTimeFormat; dateTime: Intl.DateTimeFormat }
->();
+const timeFormatters = new Map<string, Intl.DateTimeFormat>();
 
-function formattersFor(locale: string) {
-  let formatters = formatterCache.get(locale);
-  if (!formatters) {
-    const intlLocale = INTL_LOCALE[locale] ?? "en-GB";
-    const common = { day: "numeric", month: "short", year: "numeric" } as const;
-    formatters = {
-      date: new Intl.DateTimeFormat(intlLocale, { ...common, timeZone: "UTC" }),
-      dateTime: new Intl.DateTimeFormat(intlLocale, {
-        ...common,
-        hour: "numeric",
-        minute: "2-digit",
-        timeZone: TIME_ZONE,
-      }),
-    };
-    formatterCache.set(locale, formatters);
+function timeFormatter(locale: string) {
+  let formatter = timeFormatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(INTL_LOCALE[locale] ?? "en-GB", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+      timeZone: TIME_ZONE,
+    });
+    timeFormatters.set(locale, formatter);
   }
-  return formatters;
+  return formatter;
 }
 
 export function todayInDhaka(now: Date = new Date()): string {
@@ -46,22 +38,45 @@ export function monthRange(isoDate: string): { from: string; to: string } {
   return { from: `${year}-${mm}-01`, to: `${year}-${mm}-${String(lastDay).padStart(2, "0")}` };
 }
 
-/** "2026-12-14" -> "14 Dec 2026". */
-export function formatDate(isoDate: string, locale = "en"): string {
-  return formattersFor(locale).date.format(new Date(`${isoDate}T00:00:00Z`));
+/** A real calendar day written "YYYY-MM-DD". */
+export function isIsoDate(text: string): boolean {
+  const time = /^\d{4}-\d{2}-\d{2}$/.test(text) ? Date.parse(`${text}T00:00:00Z`) : NaN;
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(text);
 }
 
-/** ISO timestamp -> "14 Dec 2026, 2:30 pm" in Dhaka time. */
+/** For filters: a half-typed date is not applied. */
+export function isFilterDate(value: string): boolean {
+  return value === "" || isIsoDate(value);
+}
+
+/** "2026-12-14" -> "14/12/2026". */
+export function formatDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+/** What someone typed, day first ("14/12/2026", "4-1-2026", "14122026") -> ISO, else null. */
+export function parseDate(text: string): string | null {
+  const match = /^(?:(\d{1,2})([/.-])(\d{1,2})\2|(\d{2})(\d{2}))(\d{4})$/.exec(text.trim());
+  if (!match) return null;
+  // Groups of the alternative that didn't match are undefined, which the types don't say.
+  const [, d1, , m1, d2, m2, year] = match as (string | undefined)[];
+  const iso = `${year}-${(m1 ?? m2 ?? "").padStart(2, "0")}-${(d1 ?? d2 ?? "").padStart(2, "0")}`;
+  return isIsoDate(iso) ? iso : null;
+}
+
+/** ISO timestamp -> "14/12/2026, 2:30 pm" in Dhaka time. */
 export function formatDateTime(isoTimestamp: string, locale = "en"): string {
-  return formattersFor(locale).dateTime.format(new Date(isoTimestamp));
+  const moment = new Date(isoTimestamp);
+  return `${formatDate(todayInDhaka(moment))}, ${timeFormatter(locale).format(moment)}`;
 }
 
-/** formatDate/formatDateTime in the current UI language, for components. */
+/** The date formats in the current UI language, for components. */
 export function useDateFormat() {
   const locale = useLocale();
   return useMemo(
     () => ({
-      formatDate: (isoDate: string) => formatDate(isoDate, locale),
+      formatDate,
       formatDateTime: (isoTimestamp: string) => formatDateTime(isoTimestamp, locale),
     }),
     [locale],

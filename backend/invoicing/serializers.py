@@ -12,6 +12,7 @@ from invoicing.models import (
     Customer,
     DueDateChange,
     Invoice,
+    InvoiceChange,
     InvoiceItem,
     InvoiceStatus,
     OrderStatus,
@@ -199,6 +200,15 @@ class DueDateChangeSerializer(serializers.ModelSerializer):
         fields = ["id", "old_date", "new_date", "changed_at", "changed_by"]
 
 
+class InvoiceChangeSerializer(serializers.ModelSerializer):
+    changed_by = serializers.CharField(source="created_by.username", read_only=True)
+    changed_at = serializers.DateTimeField(source="created_at", read_only=True)
+
+    class Meta:
+        model = InvoiceChange
+        fields = ["id", "changes", "changed_at", "changed_by"]
+
+
 def payment_history(invoice: Invoice) -> list[dict]:
     """Every payment taken on or for this memo, oldest first.
 
@@ -312,8 +322,16 @@ class InvoiceDetailSerializer(InvoiceListSerializer):
 
 class ItemInputSerializer(serializers.Serializer):
     description = serializers.CharField(max_length=255)
-    quantity = serializers.DecimalField(max_digits=12, decimal_places=3, min_value=Decimal("0.001"))
-    unit_price = money(min_value=Decimal("0"))
+    # Either quantity + unit_price, or line_total (see services._line_total).
+    quantity = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=3,
+        min_value=Decimal("0.001"),
+        required=False,
+        allow_null=True,
+    )
+    unit_price = money(min_value=Decimal("0"), required=False, allow_null=True)
+    line_total = money(min_value=Decimal("0"), required=False, allow_null=True)
     section = serializers.IntegerField()
     gsm = serializers.IntegerField(min_value=1, max_value=32767, required=False, allow_null=True)
 
@@ -334,7 +352,14 @@ class _InvoiceWriteSerializer(serializers.Serializer):
 
     def items_input(self) -> list[ItemInput]:
         return [
-            ItemInput(i["description"], i["quantity"], i["unit_price"], i["section"], i.get("gsm"))
+            ItemInput(
+                description=i["description"],
+                quantity=i.get("quantity"),
+                unit_price=i.get("unit_price"),
+                section_id=i["section"],
+                gsm=i.get("gsm"),
+                line_total=i.get("line_total"),
+            )
             for i in self.validated_data["items"]
         ]
 

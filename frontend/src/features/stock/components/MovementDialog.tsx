@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { FormDateInput } from "@/components/forms/DateInput";
 import FieldErrorText from "@/components/forms/FieldErrorText";
 import FormAlert from "@/components/forms/FormAlert";
 import { enterToNextField } from "@/components/forms/useEnterToNextField";
@@ -69,7 +70,7 @@ export default function MovementDialog({
   const tm = useTranslations("stock.move");
   const tUnit = useTranslations("stock.units");
   const mutation = useRecordMovement();
-  const { register, handleSubmit, setError, formState } = useForm<Values>({
+  const { control, register, handleSubmit, setError, formState } = useForm<Values>({
     resolver: zodResolver(refined(type)),
     defaultValues: { quantity: "", unitCost: "", date: todayInDhaka(), note: "" },
   });
@@ -136,7 +137,12 @@ export default function MovementDialog({
               ) : (
                 <Field data-invalid={!!formState.errors.date}>
                   <FieldLabel htmlFor="move-date">{tm("date")}</FieldLabel>
-                  <Input id="move-date" type="date" max={todayInDhaka()} {...register("date")} />
+                  <FormDateInput
+                    id="move-date"
+                    control={control}
+                    name="date"
+                    max={todayInDhaka()}
+                  />
                   <FieldErrorText message={formState.errors.date?.message} />
                 </Field>
               )}
@@ -144,7 +150,7 @@ export default function MovementDialog({
             {type === "in" && (
               <Field data-invalid={!!formState.errors.date}>
                 <FieldLabel htmlFor="move-date">{tm("date")}</FieldLabel>
-                <Input id="move-date" type="date" max={todayInDhaka()} {...register("date")} />
+                <FormDateInput id="move-date" control={control} name="date" max={todayInDhaka()} />
                 <FieldErrorText message={formState.errors.date?.message} />
               </Field>
             )}

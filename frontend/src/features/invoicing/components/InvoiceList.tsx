@@ -20,6 +20,8 @@ import {
 } from "nuqs";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
+import DateInput from "@/components/forms/DateInput";
+import PhoneLink from "@/components/common/PhoneLink";
 import Money from "@/components/common/Money";
 import Pager from "@/components/common/Pager";
 import EmptyState from "@/components/feedback/EmptyState";
@@ -50,7 +52,7 @@ import Can from "@/features/rbac/components/Can";
 import { useCan } from "@/features/rbac/hooks/useCan";
 import { useDebounce } from "@/hooks/useDebounce";
 import { Link, useRouter } from "@/i18n/navigation";
-import { todayInDhaka, useDateFormat } from "@/lib/dates";
+import { isFilterDate, todayInDhaka, useDateFormat } from "@/lib/dates";
 import { PERMISSIONS } from "@/lib/rbac/permissions";
 import { cn } from "@/lib/utils";
 import { invoiceHref, invoicePrintHref } from "@/features/invoicing/links";
@@ -354,22 +356,20 @@ export default function InvoiceList() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="from">{t("from")}</Label>
-                <Input
+                <DateInput
                   id="from"
-                  type="date"
                   className="w-40"
                   value={filters.from}
-                  onChange={(e) => void setFilters({ from: e.target.value, page: 1 })}
+                  onChange={(v) => isFilterDate(v) && void setFilters({ from: v, page: 1 })}
                 />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="to">{t("to")}</Label>
-                <Input
+                <DateInput
                   id="to"
-                  type="date"
                   className="w-40"
                   value={filters.to}
-                  onChange={(e) => void setFilters({ to: e.target.value, page: 1 })}
+                  onChange={(v) => isFilterDate(v) && void setFilters({ to: v, page: 1 })}
                 />
               </div>
             </div>
@@ -477,10 +477,12 @@ export default function InvoiceList() {
                           />
                         </div>
                         <div className="text-muted-foreground text-xs tabular-nums">
-                          <Highlight
-                            text={inv.customer_mobile}
-                            term={term?.kind === "number" ? term.term : undefined}
-                          />
+                          <PhoneLink mobile={inv.customer_mobile}>
+                            <Highlight
+                              text={inv.customer_mobile}
+                              term={term?.kind === "number" ? term.term : undefined}
+                            />
+                          </PhoneLink>
                         </div>
                       </TableCell>
                       <TableCell>{inv.sections.join(", ")}</TableCell>

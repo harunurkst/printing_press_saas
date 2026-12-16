@@ -19,6 +19,9 @@ export const invoicingKeys = {
   // Under invoices(), so any payment, new memo or date change refreshes them.
   reminders: (noDate: boolean, page: number) =>
     [...invoicingKeys.invoices(), "reminders", noDate, page] as const,
+  // Under invoices(), so every saved change refreshes it.
+  history: (id: number, page: number) =>
+    [...invoicingKeys.invoices(), "history", id, page] as const,
   customers: () => [...invoicingKeys.all, "customers"] as const,
   customerList: (params: object) => [...invoicingKeys.customers(), "list", params] as const,
   customer: (id: number) => [...invoicingKeys.customers(), "detail", id] as const,
@@ -49,6 +52,14 @@ export function useInvoice(id: number | null) {
     queryKey: invoicingKeys.invoice(id ?? 0),
     queryFn: () => api.getInvoice(id ?? 0),
     enabled: id !== null,
+  });
+}
+
+export function useInvoiceHistory(id: number, page: number) {
+  return useQuery({
+    queryKey: invoicingKeys.history(id, page),
+    queryFn: () => api.listInvoiceHistory(id, page),
+    placeholderData: keepPreviousData,
   });
 }
 

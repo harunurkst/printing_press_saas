@@ -149,8 +149,10 @@ class InvoiceItem(models.Model):
     position = models.PositiveSmallIntegerField()
     section = models.ForeignKey(Section, on_delete=models.PROTECT, related_name="items")
     description = models.CharField(max_length=255)
-    quantity = quantity_field()
-    unit_price = money_field()
+    # A line is priced either as quantity x unit_price, or by a total typed in by hand:
+    # then unit_price is null and quantity is optional.
+    quantity = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     line_total = money_field()
     gsm = models.PositiveSmallIntegerField(null=True, blank=True)  # paper weight, optional
 
@@ -159,6 +161,11 @@ class InvoiceItem(models.Model):
         constraints = [
             models.CheckConstraint(condition=Q(quantity__gt=0), name="item_quantity_gt_0"),
             models.CheckConstraint(condition=Q(unit_price__gte=0), name="item_unit_price_gte_0"),
+            models.CheckConstraint(
+                condition=Q(unit_price__isnull=True) | Q(quantity__isnull=False),
+                name="item_rate_needs_quantity",
+            ),
+            models.CheckConstraint(condition=Q(line_total__gte=0), name="item_line_total_gte_0"),
             models.CheckConstraint(
                 condition=Q(gsm__isnull=True) | Q(gsm__gte=1), name="item_gsm_null_or_gte_1"
             ),
@@ -207,3 +214,20 @@ class DueDateChange(TenantModel):
 
     def __str__(self) -> str:
         return f"{self.old_date} -> {self.new_date}"
+
+
+class InvoiceChange(TenantModel):
+    """One saved change of a memo. Never edited or deleted.
+
+    `changes` is a list of {"field", "old", "new"}; values are copies (not foreign keys), so
+    they still read correctly after sections are renamed or lines replaced.
+    """
+
+    invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="changes")
+    changes = models.JSONField()
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self) -> str:
+        return f"{self.invoice} changed"

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { useEffect, useState } from "react";
 
+import PhoneLink from "@/components/common/PhoneLink";
 import Pager from "@/components/common/Pager";
 import EmptyState from "@/components/feedback/EmptyState";
 import ErrorState from "@/components/feedback/ErrorState";
@@ -22,7 +23,7 @@ import {
 } from "@/components/ui/table";
 import { useDebounce } from "@/hooks/useDebounce";
 import { Link, useRouter } from "@/i18n/navigation";
-import { useDateFormat } from "@/lib/dates";
+import { todayInDhaka, useDateFormat } from "@/lib/dates";
 import { customerHref } from "@/features/invoicing/links";
 
 import { useCustomers } from "../hooks/queries";
@@ -86,11 +87,13 @@ export default function CustomerList() {
                           {c.name}
                         </Link>
                       </TableCell>
-                      <TableCell className="tabular-nums">{c.mobile}</TableCell>
+                      <TableCell>
+                        <PhoneLink mobile={c.mobile} />
+                      </TableCell>
                       <TableCell className="text-muted-foreground max-w-xs truncate">
                         {c.address}
                       </TableCell>
-                      <TableCell>{formatDate(c.created_at.slice(0, 10))}</TableCell>
+                      <TableCell>{formatDate(todayInDhaka(new Date(c.created_at)))}</TableCell>
                     </TableRow>
                   );
                 })}

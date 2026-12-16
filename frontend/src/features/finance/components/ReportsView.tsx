@@ -3,13 +3,13 @@
 import { useTranslations } from "next-intl";
 import { parseAsString, useQueryStates } from "nuqs";
 
+import DateInput from "@/components/forms/DateInput";
 import Money from "@/components/common/Money";
 import ErrorState from "@/components/feedback/ErrorState";
 import TableSkeleton from "@/components/feedback/TableSkeleton";
 import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Table,
@@ -21,7 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PAYMENT_METHODS } from "@/features/invoicing/types";
-import { monthRange, todayInDhaka, useDateFormat } from "@/lib/dates";
+import { isFilterDate, monthRange, todayInDhaka, useDateFormat } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { moneySign } from "@/lib/money";
 
@@ -101,22 +101,20 @@ export default function ReportsView() {
       <div className="mb-6 flex flex-wrap items-end gap-3">
         <div className="grid gap-1.5">
           <Label htmlFor="report-from">{t("from")}</Label>
-          <Input
+          <DateInput
             id="report-from"
-            type="date"
             className="w-40"
             value={range.from}
-            onChange={(e) => void setRange({ from: e.target.value })}
+            onChange={(v) => isFilterDate(v) && void setRange({ from: v })}
           />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="report-to">{t("to")}</Label>
-          <Input
+          <DateInput
             id="report-to"
-            type="date"
             className="w-40"
             value={range.to}
-            onChange={(e) => void setRange({ to: e.target.value })}
+            onChange={(v) => isFilterDate(v) && void setRange({ to: v })}
           />
         </div>
         <Button variant="outline" onClick={() => shiftMonth(-1)}>

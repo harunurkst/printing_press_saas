@@ -5,11 +5,12 @@ from rest_framework.response import Response
 from core.views import TenantViewSet
 from invoicing import services
 from invoicing.filters import CustomerFilter, InvoiceFilter
-from invoicing.models import Customer, Invoice, Section
+from invoicing.models import Customer, Invoice, InvoiceChange, Section
 from invoicing.serializers import (
     CancelSerializer,
     CustomerDetailSerializer,
     CustomerSerializer,
+    InvoiceChangeSerializer,
     InvoiceCreateSerializer,
     InvoiceDetailSerializer,
     InvoiceListSerializer,
@@ -90,6 +91,7 @@ class InvoiceViewSet(TenantViewSet, mixins.ListModelMixin, mixins.RetrieveModelM
         "payment_due_date": "invoice.pay",
         "cancel": "invoice.cancel",
         "order_status": "invoice.status",
+        "history": "invoice.history",
     }
 
     def get_queryset(self):
@@ -128,6 +130,16 @@ class InvoiceViewSet(TenantViewSet, mixins.ListModelMixin, mixins.RetrieveModelM
         data = self._valid(InvoiceUpdateSerializer)
         services.update_invoice(self.org, request.user, invoice.pk, **data.service_kwargs())
         return self._detail(invoice.pk)
+
+    @action(detail=True)
+    def history(self, request, pk=None):
+        """What was changed on this memo, newest first."""
+        invoice = self.get_object()
+        changes = InvoiceChange.objects.filter(
+            organization=self.org, invoice=invoice
+        ).select_related("created_by")
+        page = self.paginate_queryset(changes)
+        return self.get_paginated_response(InvoiceChangeSerializer(page, many=True).data)
 
     @action(detail=False)
     def reminders(self, request):

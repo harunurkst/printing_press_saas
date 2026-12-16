@@ -30,7 +30,9 @@
       "network": "Cannot reach the server. Check your connection and try again.",
       "timeout": "The server took too long to answer. Try again.",
       "unknown": "Something went wrong. Try again; if it keeps happening, tell the owner."
-    }
+    },
+    "openCalendar": "Open calendar",
+    "call": "Call {mobile}"
   },
   "auth": {
     "login": {
@@ -208,7 +210,7 @@
       "mobile": "Mobile number must be 11 digits, like 01712345678",
       "section": "Choose a section",
       "category": "Choose a category",
-      "date": "Pick a date",
+      "date": "Enter a date as DD/MM/YYYY",
       "items": "Add at least one item",
       "discountTooHigh": "Discount can't be more than the subtotal",
       "advanceTooHigh": "Advance can't be more than the total payable",
@@ -317,7 +319,10 @@
         "gsmOf": "GSM, row {n}",
         "section": "Section",
         "sectionPlaceholder": "Section",
-        "sectionOf": "Section, row {n}"
+        "sectionOf": "Section, row {n}",
+        "amountOf": "Price, row {n}",
+        "typePrice": "Type price",
+        "useRate": "Use qty × rate"
       },
       "totals": {
         "subtotal": "Subtotal",
@@ -480,6 +485,30 @@
       "due": "Total due",
       "overdue": "overdue",
       "today": "today"
+    },
+    "history": {
+      "title": "Edit history",
+      "none": "No changes since this memo was saved.",
+      "empty": "none",
+      "before": "Before",
+      "after": "After",
+      "qty": "Qty",
+      "fields": {
+        "items": "Items",
+        "date": "Memo date",
+        "delivery_date": "Delivery date",
+        "payment_due_date": "Payment date",
+        "discount": "Discount",
+        "total": "Total",
+        "note": "Note",
+        "order_status": "Order status",
+        "status": "Memo status",
+        "cancel_reason": "Cancel reason"
+      },
+      "status": {
+        "active": "Active",
+        "cancelled": "Cancelled"
+      }
     }
   },
   "finance": {

@@ -17,7 +17,7 @@ export const positiveAmountField = amountField.refine((v) => (toCents(v) ?? 0n) 
   error: "validation.amountPositive",
 });
 
-/** "YYYY-MM-DD", as <input type="date"> gives it. */
+/** "YYYY-MM-DD", as DateInput gives it once a full DD/MM/YYYY date is typed. */
 export const isoDateField = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: "validation.date" });
 
 /** A Bangladeshi mobile in any common spelling (normalized by the server). */

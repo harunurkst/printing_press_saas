@@ -51,7 +51,9 @@ Project-wide rules (money, tenancy, forms, keyboard-first, testing) are in
 - Money arrives as decimal strings. Never `parseFloat` for math: previews use `src/lib/money.ts`
   (BigInt cents, half-up) and display uses `<Money>`; signs ("has due?") use `moneySign()`.
   The server's numbers are the ones saved and printed. Dates: `todayInDhaka()` and, in components, `useDateFormat()` from
-  `src/lib/dates.ts`. Detail URLs come from `src/features/invoicing/links.ts`.
+  `src/lib/dates.ts`. Dates show and are typed as DD/MM/YYYY: use `DateInput` / `FormDateInput`
+  (`src/components/forms/`), never `<Input type="date">`. Customer numbers are shown with `<PhoneLink>`.
+  Detail URLs come from `src/features/invoicing/links.ts`.
 - Forms: react-hook-form + zod; shared fields (amount, date, mobile) in `src/lib/validation.ts`.
   Zod messages are keys under `forms.` (`"validation.amount"`), shown by `<FieldErrorText>`.
   Server errors: `useServerErrors(setError, fields, fieldMap)` puts them on the fields; the rest

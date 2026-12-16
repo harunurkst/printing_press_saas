@@ -7,6 +7,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { FormDateInput } from "@/components/forms/DateInput";
 import { useServerErrors } from "@/hooks/useServerErrors";
 import Money from "@/components/common/Money";
 import FieldErrorText from "@/components/forms/FieldErrorText";
@@ -151,7 +152,12 @@ export default function PaymentDialog({
             {left > 0n && askDate && (
               <Field data-invalid={!!formState.errors.nextDueDate}>
                 <FieldLabel htmlFor="pay-next-date">{t("nextDueDate")}</FieldLabel>
-                <Input id="pay-next-date" type="date" min={today} {...register("nextDueDate")} />
+                <FormDateInput
+                  id="pay-next-date"
+                  control={control}
+                  name="nextDueDate"
+                  min={today}
+                />
                 <FieldDescription>
                   {t("left")} <Money value={left} />
                 </FieldDescription>

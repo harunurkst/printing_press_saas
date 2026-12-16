@@ -4,6 +4,7 @@ import { FilePlus2, FileQuestion, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import PhoneLink from "@/components/common/PhoneLink";
 import Money from "@/components/common/Money";
 import Pager from "@/components/common/Pager";
 import EmptyState from "@/components/feedback/EmptyState";
@@ -58,7 +59,12 @@ export default function CustomerDetailView() {
     <>
       <PageHeader
         title={c.name}
-        description={[c.mobile, c.address].filter(Boolean).join(" · ")}
+        description={
+          <>
+            <PhoneLink mobile={c.mobile} />
+            {c.address && ` · ${c.address}`}
+          </>
+        }
         actions={
           <>
             <Can permission={PERMISSIONS.CUSTOMER_EDIT}>
