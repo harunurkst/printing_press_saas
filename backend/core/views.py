@@ -1,4 +1,5 @@
 from django.contrib.auth import authenticate, login, logout
+from django.db.models import Count
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import mixins, status, viewsets
@@ -8,12 +9,14 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from core.models import Organization, User
+from core import services
+from core.models import Organization, Role, User
 from core.permissions import ActionPermission, IsTenantUser, has_perm, is_tenant_user
 from core.serializers import (
     LoginSerializer,
     MeSerializer,
     OrganizationSerializer,
+    RoleSerializer,
     UserSerializer,
 )
 
@@ -107,6 +110,44 @@ class OrganizationView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
+
+
+class RoleViewSet(
+    TenantViewSet,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+):
+    queryset = Role.objects.all()
+    serializer_class = RoleSerializer
+    required_permissions = {
+        action: "users.manage"
+        for action in ("list", "retrieve", "create", "partial_update", "destroy")
+    }
+
+    def get_queryset(self):
+        return super().get_queryset().annotate(user_count=Count("users")).order_by("id")
+
+    def _output(self, role_id: int, status_code=status.HTTP_200_OK) -> Response:
+        role = self.get_queryset().get(pk=role_id)
+        return Response(self.get_serializer(role).data, status=status_code)
+
+    def create(self, request):
+        data = self.get_serializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        role = services.create_role(self.org, request.user, **data.validated_data)
+        return self._output(role.pk, status.HTTP_201_CREATED)
+
+    def partial_update(self, request, pk=None):
+        role = self.get_object()  # 404 for other tenants before any work
+        data = self.get_serializer(data=request.data, partial=True)
+        data.is_valid(raise_exception=True)
+        services.update_role(self.org, request.user, role.pk, **data.validated_data)
+        return self._output(role.pk)
+
+    def destroy(self, request, pk=None):
+        role = self.get_object()
+        services.delete_role(self.org, request.user, role.pk)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class UserViewSet(

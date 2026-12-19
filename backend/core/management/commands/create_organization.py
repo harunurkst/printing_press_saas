@@ -4,7 +4,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from core.models import Organization, Role, User
+from core.models import DefaultRole, Organization, User
+from core.services import create_default_roles, default_role
 from finance.services import create_default_categories
 
 
@@ -26,7 +27,12 @@ class Command(BaseCommand):
             org = Organization.objects.create(
                 name=opts["name"], address=opts["address"], phone=opts["phone"]
             )
-            user = User(username=opts["owner_username"], organization=org, role=Role.OWNER)
+            create_default_roles(org)
+            user = User(
+                username=opts["owner_username"],
+                organization=org,
+                role=default_role(org, DefaultRole.OWNER),
+            )
             user.set_password(password)
             user.save()
             create_default_categories(org)

@@ -1,8 +1,11 @@
+from typing import cast
+
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
-from core.models import Organization, User
-from core.permissions import permissions_for
+from core.models import Organization, Role, User
+from core.permissions import ALL_PERMISSIONS, permissions_for
+from core.services import check_within_own
 
 
 class LoginSerializer(serializers.Serializer):
@@ -25,7 +28,34 @@ class OrganizationSerializer(serializers.ModelSerializer):
         ]
 
 
+class RoleSerializer(serializers.ModelSerializer):
+    """Output, plus the shape of what may be written (rules are in core.services)."""
+
+    name = serializers.CharField(max_length=50, allow_blank=True)
+    permissions = serializers.ListField(child=serializers.CharField(max_length=50), max_length=100)
+    is_owner = serializers.BooleanField(read_only=True)
+    user_count = serializers.IntegerField(read_only=True, default=0)
+
+    class Meta:
+        model = Role
+        fields = ["id", "name", "key", "permissions", "is_owner", "user_count"]
+        read_only_fields = ["key"]
+
+    def to_representation(self, role: Role) -> dict:
+        data = super().to_representation(role)
+        if role.is_owner:
+            data["permissions"] = sorted(ALL_PERMISSIONS)
+        return data
+
+
+class RoleSummarySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Role
+        fields = ["id", "name", "key"]
+
+
 class MeSerializer(serializers.ModelSerializer):
+    role = RoleSummarySerializer(read_only=True)
     organization = OrganizationSerializer(read_only=True)
     permissions = serializers.SerializerMethodField()
 
@@ -50,9 +80,19 @@ class UserSerializer(serializers.ModelSerializer):
         write_only=True, required=False, trim_whitespace=False, max_length=128
     )
 
+    # Required on create; limited to the press's own roles in get_fields().
+    role = serializers.PrimaryKeyRelatedField(queryset=Role.objects.none())
+
     class Meta:
         model = User
         fields = ["id", "username", "first_name", "last_name", "role", "is_active", "password"]
+
+    def get_fields(self):
+        fields = super().get_fields()
+        org = self.context["request"].user.organization
+        role = cast(serializers.PrimaryKeyRelatedField, fields["role"])
+        role.queryset = Role.objects.filter(organization=org)
+        return fields
 
     def validate_password(self, value: str) -> str:
         validate_password(value, self.instance)
@@ -62,6 +102,10 @@ class UserSerializer(serializers.ModelSerializer):
         if self.instance is None and not attrs.get("password"):
             raise serializers.ValidationError({"password": ["This field is required."]})
         request = self.context["request"]
+        if self.instance is not None and self.instance.role:
+            check_within_own(request.user, self.instance.role)
+        if "role" in attrs:
+            check_within_own(request.user, attrs["role"], field="role")
         if self.instance is not None and self.instance.pk == request.user.pk:
             if attrs.get("role", self.instance.role) != self.instance.role:
                 raise serializers.ValidationError({"role": ["You cannot change your own role."]})

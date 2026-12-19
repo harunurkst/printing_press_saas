@@ -88,8 +88,9 @@ Users are non-technical press staff (counter, store, accounts). Judge every deci
 
 ## 5. Role-based access
 
-- Roles and their permissions are defined in **one place**: `core/permissions.py`
-  (`ROLE_PERMISSIONS` dict of role → set of permission strings like `"invoice.create"`).
+- Permission strings like `"invoice.create"` and what each default role starts with are defined
+  in **one place**: `core/permissions.py`. Each organization's roles are `core.models.Role` rows
+  that its owner edits; write them only through `core/services.py`.
 - Viewsets declare what they need per action:
   `required_permissions = {"list": "invoice.view", "create": "invoice.create", "pay": "invoice.pay"}`.
   **Deny by default:** unlisted actions are refused, and the global DRF permission is `DenyAll`,

@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 import time_machine
 
-from core.models import Role
+from core.models import DefaultRole
 from invoicing import services
 from invoicing.tests.factories import make_invoice
 
@@ -114,6 +114,7 @@ def test_reminders_endpoint(api, org, other_org, owner, make_user):
             "customer_mobile": "01712345678",
             "payment_due_date": "2026-01-19",
             "customer_due": "1000.00",
+            "order_status": "pending",
         }
     ]
     body = api(owner).get(REMINDERS, {"no_date": "true"}).data
@@ -121,7 +122,7 @@ def test_reminders_endpoint(api, org, other_org, owner, make_user):
     assert api(owner).get(REMINDERS, {"no_date": "maybe"}).status_code == 400
 
 
-@pytest.mark.parametrize("role", [r for r in Role.values if r != Role.OWNER])
+@pytest.mark.parametrize("role", [r for r in DefaultRole.values if r != DefaultRole.OWNER])
 def test_only_the_owner_sees_reminders(api, make_user, role):
     assert api(make_user(role=role, username="someone")).get(REMINDERS).status_code == 403
 
@@ -130,6 +131,6 @@ def test_reminders_do_not_query_per_row(api, org, owner, django_assert_max_num_q
     for i in range(8):
         memo(org, owner, 0, mobile=f"0171000000{i}")
     client = api(owner)
-    # session, user, press, count, list
-    with django_assert_max_num_queries(5):
+    # session, user, press, role, count, list
+    with django_assert_max_num_queries(6):
         assert client.get(REMINDERS).data["count"] == 8

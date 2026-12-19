@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 import time_machine
 
-from core.models import Role
+from core.models import DefaultRole
 from inventory import services
 from inventory.models import StockItem, StockMovement
 from inventory.tests.factories import StockItemFactory
@@ -28,7 +28,7 @@ def stock_in(org, user, item, qty="10"):
 
 
 def test_create_and_edit_item(api, make_user):
-    client = api(make_user(Role.STOREKEEPER))
+    client = api(make_user(DefaultRole.STOREKEEPER))
     resp = client.post(
         ITEMS, {"name": " Art card 300gsm ", "unit": "sheet", "reorder_level": "100"}, format="json"
     )
@@ -167,10 +167,10 @@ def test_movements_cannot_be_edited_or_deleted(api, owner, org, paper):
 @pytest.mark.parametrize(
     "role,can_edit",
     [
-        (Role.MANAGER, True),
-        (Role.STOREKEEPER, True),
-        (Role.ACCOUNTANT, False),
-        (Role.STAFF, False),
+        (DefaultRole.MANAGER, True),
+        (DefaultRole.STOREKEEPER, True),
+        (DefaultRole.ACCOUNTANT, False),
+        (DefaultRole.STAFF, False),
     ],
 )
 def test_stock_role_matrix(api, make_user, owner, org, paper, role, can_edit):

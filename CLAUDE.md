@@ -21,7 +21,8 @@ attendance, role-based access. Django 5.2 + DRF backend, Next.js 16
   finance `Entry` rows; figure definitions live in `docs/PLAN.md` §6. Keep them in sync.
 - Money rows (Payment, finance Entry) are never edited or deleted: invoices are cancelled
   (with an automatic refund row), entries are voided with a reason.
-- Roles → permissions are defined only in `core/permissions.py`. Viewsets declare
+- Roles are per-organization rows (`core.models.Role`, written through `core/services.py`);
+  permission strings and the default roles are defined in `core/permissions.py`. Viewsets declare
   `required_permissions = {"list": "invoice.view", ...}`; any unlisted action is denied, and the
   global DRF default is `DenyAll`.
 

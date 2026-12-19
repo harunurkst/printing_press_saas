@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 import time_machine
 
-from core.models import Role
+from core.models import DefaultRole
 from finance import services
 from finance.models import Entry, EntryKind
 from finance.tests.factories import CategoryFactory
@@ -131,10 +131,10 @@ def test_entries_cannot_be_edited_or_deleted(api, owner, org, rent):
 @pytest.mark.parametrize(
     "role,can_view,can_record,can_void,can_report",
     [
-        (Role.MANAGER, True, True, True, True),
-        (Role.ACCOUNTANT, True, True, False, True),
-        (Role.STAFF, False, False, False, False),
-        (Role.STOREKEEPER, False, False, False, False),
+        (DefaultRole.MANAGER, True, True, True, True),
+        (DefaultRole.ACCOUNTANT, True, True, False, True),
+        (DefaultRole.STAFF, False, False, False, False),
+        (DefaultRole.STOREKEEPER, False, False, False, False),
     ],
 )
 def test_finance_role_matrix(
@@ -182,7 +182,7 @@ def test_other_tenant_entries_are_404(api, owner, other_org, make_user):
 
 
 def test_manager_manages_categories(api, make_user):
-    client = api(make_user(Role.MANAGER))
+    client = api(make_user(DefaultRole.MANAGER))
     resp = client.post(CATEGORIES, {"kind": "expense", "name": "Ink"}, format="json")
     assert resp.status_code == 201, resp.data
     cid = resp.data["id"]
@@ -206,7 +206,7 @@ def test_manager_manages_categories(api, make_user):
 
 
 def test_accountant_reads_but_cannot_manage_categories(api, make_user, rent):
-    client = api(make_user(Role.ACCOUNTANT))
+    client = api(make_user(DefaultRole.ACCOUNTANT))
     assert client.get(CATEGORIES).status_code == 200
     assert (
         client.post(CATEGORIES, {"kind": "expense", "name": "X"}, format="json").status_code == 403

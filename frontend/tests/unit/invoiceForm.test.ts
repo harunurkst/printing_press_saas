@@ -39,6 +39,8 @@ const valid: InvoiceFormValues = {
   advance: "300",
   advanceMethod: "bkash",
   note: "",
+  assignedTo: "Jamal",
+  channel: "online",
 };
 
 describe("invoiceFormSchema", () => {
@@ -118,6 +120,8 @@ describe("toCreateInput", () => {
       ],
       discount: "0",
       note: "",
+      assigned_to: "Jamal",
+      channel: "online",
       advance_amount: "300",
       advance_method: "bkash",
     });
@@ -162,5 +166,13 @@ describe("dates typed wrongly", () => {
   it("say how to type them", () => {
     const result = invoiceFormSchema.safeParse({ ...valid, deliveryDate: "31/02" });
     expect(result.error?.issues[0]?.message).toBe("validation.date");
+  });
+});
+
+describe("assignee and online/offline", () => {
+  it("are sent with the memo, and may be left blank", () => {
+    expect(toCreateInput(valid)).toMatchObject({ assigned_to: "Jamal", channel: "online" });
+    const blank = { ...valid, assignedTo: "", channel: "" as const };
+    expect(invoiceFormSchema.safeParse(blank).success).toBe(true);
   });
 });

@@ -12,7 +12,7 @@ A multi-tenant web app that lets a printing press run its counter and back offic
 | Stock | Items (paper, ink, plates…), stock in / out / adjust, on-hand, low-stock list |
 | Finance (basic accounting) | Expenses and other income by category, void with reason, income vs expense report (sales, collections, expenses, profit, net cash, due) |
 | Attendance | Employees, daily attendance sheet, monthly summary |
-| Role-based access | Fixed roles per organization, permissions enforced by the API |
+| Role-based access | Each organization's own roles, permissions enforced by the API |
 
 Out of v1 (later, only if asked): double-entry accounting (journals, chart of accounts, balance
 sheet), daily cash book / drawer closing, payroll, SMS, online payment,
@@ -71,7 +71,9 @@ al_karim_soft/
   One user belongs to one organization (simple; revisit only if a person must work for two presses).
 - `TenantModel` (abstract): `organization` FK, `created_at`, `updated_at`, `created_by`.
 
-**Roles (fixed in code for v1)**
+**Roles (each organization's own, added 2026-12-19)**
+
+A new organization starts with these five:
 
 | Permission | Owner | Manager | Accountant | Storekeeper | Staff |
 |---|:-:|:-:|:-:|:-:|:-:|
@@ -89,8 +91,14 @@ al_karim_soft/
 | Attendance: mark | ✓ | ✓ | | | |
 | Reports & dashboard | ✓ | ✓ | ✓ | | |
 
-Stored as `ROLE_PERMISSIONS` in `core/permissions.py`; checked by `ActionPermission` via each viewset's `required_permissions`.
-Custom per-tenant roles are a later feature only if a press actually needs them.
+Kept as `Role` rows (name, permission list); `User.role` points at one. The permission strings,
+the defaults and what each permission needs (`REQUIRED_WITH`) are in `core/permissions.py`;
+checked by `ActionPermission` via each viewset's `required_permissions`.
+
+Rules (`core/services.py`): the Owner role always has every permission and can't be changed or
+deleted. Nobody edits their own role, or gives, edits or takes over more than they have
+themselves. A role in use can't be deleted. `GET/POST /roles/`, `PATCH/DELETE /roles/{id}/`
+(`users.manage`).
 
 ## 4. Invoice (memo) — v1 detail
 
@@ -101,7 +109,9 @@ Custom per-tenant roles are a later feature only if a press actually needs them.
   customer name/mobile/address at time of memo, `discount`, `status`
   (`active` / `cancelled`), cancel_reason, note, optional promised `delivery_date` and
   `payment_due_date` (not before the memo date), `order_status` (`pending` / `working` /
-  `ready` / `delivered`; any stage may be picked, frozen once the memo is cancelled).
+  `ready` / `delivered`; any stage may be picked, frozen once the memo is cancelled), optional
+  `assigned_to` (an employee's name typed by hand) and `channel` (`online` / `offline`), both
+  set with the memo, listed, and in its edit history; neither is printed.
 - `InvoiceItem`: invoice FK, `section` FK (each line has its own section), description,
   gsm, quantity, unit_price, line_total (`unit_price` null = price typed by hand, rule 16).
 - `Payment`: invoice FK, `kind` (payment / refund), amount (> 0), paid_at, method
@@ -146,7 +156,8 @@ Custom per-tenant roles are a later feature only if a press actually needs them.
     point to the newer memo (`latest_due_memo`). Balances and payments are not affected.
 15. **Payment reminders (owner's dashboard).** Each customer who owes money has at most one
     reminder: the payment date of their newest unpaid memo (rule 14), with their whole due. Listed
-    when the date has passed or is within 3 days. If that memo has no date, the customer is listed
+    when the date has passed or is within 3 days. Each row shows that memo's order status;
+    overdue rows are highlighted. If that memo has no date, the customer is listed
     under "no date". In the app only; no SMS or email.
 
 16. **A line is priced one of two ways:** quantity × rate (server computes the total), or a total
@@ -161,7 +172,7 @@ Custom per-tenant roles are a later feature only if a press actually needs them.
 - `GET /invoices/{id}/history/` (`invoice.history`)
 - `GET /customers/?mobile=017…` lookup · `GET/POST/PATCH /customers/`
 - `GET/POST /sections/`
-- `GET/POST /invoices/`, `GET/PATCH /invoices/{id}/` (filters: date range, section of any line, status, order status, due only, mobile)
+- `GET/POST /invoices/`, `GET/PATCH /invoices/{id}/` (filters: date range, section of any line, status, order status, channel, due only, mobile)
 - `POST /invoices/{id}/payments/`, `POST /invoices/{id}/cancel/`,
   `POST /invoices/{id}/payment-due-date/` (`invoice.pay`),
   `GET /invoices/reminders/?no_date=` (`invoice.reminders`),
@@ -174,6 +185,9 @@ Custom per-tenant roles are a later feature only if a press actually needs them.
 - Memo list with filters, due list.
 - Memo detail: items, payment history, "Take payment", "Cancel".
 - Print view (A4) with press logo and header.
+
+**Not built yet:** recording a money-back refund against a memo (asked 2026-12-19, put off by
+the owner). Today a refund row is written only when a memo is cancelled.
 
 ## 5. Stock
 

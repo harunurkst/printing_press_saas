@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from core.models import Role
+from core.models import DefaultRole
 from invoicing import services
 from invoicing.models import Invoice, InvoiceStatus
 from invoicing.tests.factories import CustomerFactory, SectionFactory, make_invoice
@@ -137,7 +137,7 @@ def test_search_combines_with_other_filters(api, owner, org, searchable):
 
 
 def test_search_never_shows_other_tenants_memos(api, owner, other_org, make_user, searchable):
-    other_owner = make_user(Role.OWNER, organization=other_org)
+    other_owner = make_user(DefaultRole.OWNER, organization=other_org)
     make_invoice(other_org, other_owner, mobile="01812456789", name="Karim Printers")
     assert _memo_nos(api(owner).get(INVOICES, {"q": "karim"})) == [2]
 
@@ -244,7 +244,7 @@ def test_list_has_constant_query_count(api, owner, org, django_assert_max_num_qu
     for i in range(5):
         make_invoice(org, owner, mobile=f"0171234567{i}")
     client = api(owner)
-    with django_assert_max_num_queries(7):  # session, user, org, count, page, item sections
+    with django_assert_max_num_queries(8):  # session, user, org, role, count, page, item sections
         assert client.get(INVOICES).status_code == 200
 
 
@@ -300,10 +300,10 @@ def test_cancel_requires_reason(api, owner, org):
 @pytest.mark.parametrize(
     "role,can_create,can_pay,can_cancel",
     [
-        (Role.MANAGER, True, True, True),
-        (Role.ACCOUNTANT, True, True, False),
-        (Role.STAFF, True, False, False),
-        (Role.STOREKEEPER, False, False, False),
+        (DefaultRole.MANAGER, True, True, True),
+        (DefaultRole.ACCOUNTANT, True, True, False),
+        (DefaultRole.STAFF, True, False, False),
+        (DefaultRole.STOREKEEPER, False, False, False),
     ],
 )
 def test_invoice_role_matrix(
@@ -405,19 +405,19 @@ def test_create_customer_normalizes_and_enforces_unique_mobile_per_org(api, owne
 
 
 def test_storekeeper_cannot_see_customers(api, make_user):
-    assert api(make_user(Role.STOREKEEPER)).get(CUSTOMERS).status_code == 403
+    assert api(make_user(DefaultRole.STOREKEEPER)).get(CUSTOMERS).status_code == 403
 
 
 # --- sections -------------------------------------------------------------------------------
 
 
 def test_manager_manages_sections_staff_only_reads(api, make_user):
-    manager = api(make_user(Role.MANAGER))
+    manager = api(make_user(DefaultRole.MANAGER))
     resp = manager.post(SECTIONS, {"name": "Binding"}, format="json")
     assert resp.status_code == 201
     assert manager.post(SECTIONS, {"name": "binding"}, format="json").status_code == 400
 
-    staff = api(make_user(Role.STAFF))
+    staff = api(make_user(DefaultRole.STAFF))
     assert staff.get(SECTIONS).data["count"] == 1
     assert staff.post(SECTIONS, {"name": "Digital"}, format="json").status_code == 403
 
@@ -497,7 +497,12 @@ def test_set_order_status_validation(api, owner, org):
 
 @pytest.mark.parametrize(
     "role,allowed",
-    [(Role.MANAGER, True), (Role.ACCOUNTANT, True), (Role.STAFF, True), (Role.STOREKEEPER, False)],
+    [
+        (DefaultRole.MANAGER, True),
+        (DefaultRole.ACCOUNTANT, True),
+        (DefaultRole.STAFF, True),
+        (DefaultRole.STOREKEEPER, False),
+    ],
 )
 def test_order_status_role_matrix(api, make_user, owner, org, role, allowed):
     inv = make_invoice(org, owner)

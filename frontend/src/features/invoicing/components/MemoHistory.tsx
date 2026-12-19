@@ -47,6 +47,7 @@ function Lines({ label, items }: { label: string; items: ItemSnapshot[] }) {
 function Change({ change }: { change: MemoFieldChange }) {
   const t = useTranslations("invoicing.history");
   const tOrder = useTranslations("invoicing.orderStatus");
+  const tChannel = useTranslations("invoicing.channel");
   const { formatDate } = useDateFormat();
   const label = <span className="font-medium">{t(`fields.${change.field}`)}</span>;
 
@@ -77,7 +78,10 @@ function Change({ change }: { change: MemoFieldChange }) {
         return t(`status.${value}`);
       case "note":
       case "cancel_reason":
+      case "assigned_to":
         return value;
+      case "channel":
+        return tChannel(value);
     }
   }
 

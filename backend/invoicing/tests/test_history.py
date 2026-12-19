@@ -7,7 +7,7 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from core.models import Role
+from core.models import DefaultRole
 from core.tests.factories import OrganizationFactory, UserFactory
 from invoicing import services
 from invoicing.models import InvoiceChange
@@ -26,7 +26,7 @@ def org():
 
 @pytest.fixture
 def owner(org):
-    return UserFactory(organization=org, role=Role.OWNER)
+    return UserFactory(organization=org, role=DefaultRole.OWNER)
 
 
 def client_for(user):
@@ -138,7 +138,10 @@ def test_owner_reads_history_newest_first(org, owner):
     assert newest["changed_at"]
 
 
-@pytest.mark.parametrize("role", [Role.MANAGER, Role.ACCOUNTANT, Role.STAFF, Role.STOREKEEPER])
+@pytest.mark.parametrize(
+    "role",
+    [DefaultRole.MANAGER, DefaultRole.ACCOUNTANT, DefaultRole.STAFF, DefaultRole.STOREKEEPER],
+)
 def test_history_is_for_the_owner_only(org, owner, role):
     invoice = make_invoice(org, owner)
     other = UserFactory(organization=org, role=role)
@@ -150,7 +153,7 @@ def test_history_is_for_the_owner_only(org, owner, role):
 
 def test_other_tenants_history_is_not_found(org, owner):
     invoice = make_invoice(org, owner)
-    outsider = UserFactory(organization=OrganizationFactory(), role=Role.OWNER)
+    outsider = UserFactory(organization=OrganizationFactory(), role=DefaultRole.OWNER)
 
     response = client_for(outsider).get(f"/api/v1/invoices/{invoice.pk}/history/")
 

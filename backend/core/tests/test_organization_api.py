@@ -1,6 +1,6 @@
 import pytest
 
-from core.models import Role
+from core.models import DefaultRole
 
 pytestmark = pytest.mark.django_db
 
@@ -74,14 +74,19 @@ def test_only_own_press_changes_and_client_cannot_set_id_or_status(api, owner, o
     assert other_org.name == "Other Press"
 
 
-@pytest.mark.parametrize("role", [Role.ACCOUNTANT, Role.STAFF, Role.STOREKEEPER])
+@pytest.mark.parametrize(
+    "role", [DefaultRole.ACCOUNTANT, DefaultRole.STAFF, DefaultRole.STOREKEEPER]
+)
 def test_roles_without_settings_permission_get_403(api, make_user, role):
     resp = api(make_user(role)).patch(URL, {"name": "Hacked"}, format="json")
     assert resp.status_code == 403
 
 
 def test_manager_can_update(api, make_user):
-    assert api(make_user(Role.MANAGER)).patch(URL, {"name": "M"}, format="json").status_code == 200
+    assert (
+        api(make_user(DefaultRole.MANAGER)).patch(URL, {"name": "M"}, format="json").status_code
+        == 200
+    )
 
 
 def test_anonymous_gets_401(api):

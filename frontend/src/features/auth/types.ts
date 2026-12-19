@@ -1,5 +1,5 @@
 import type { Permission } from "@/lib/rbac/permissions";
-import type { Role } from "@/lib/rbac/roles";
+import type { RoleRef } from "@/lib/rbac/roles";
 
 export type Organization = {
   id: number;
@@ -18,7 +18,7 @@ export type MeResponse = {
   username: string;
   first_name: string;
   last_name: string;
-  role: Role;
+  role: RoleRef;
   organization: Organization;
   permissions: string[];
 };
@@ -28,7 +28,7 @@ export type SessionUser = {
   id: number;
   username: string;
   displayName: string;
-  role: Role;
+  role: RoleRef;
   organization: Organization;
   permissions: ReadonlySet<Permission>;
 };

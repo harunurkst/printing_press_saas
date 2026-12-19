@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Printer, Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { Controller, FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { FormDateInput } from "@/components/forms/DateInput";
@@ -15,6 +15,14 @@ import { enterToNextField } from "@/components/forms/useEnterToNextField";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "@/i18n/navigation";
 import { todayInDhaka } from "@/lib/dates";
@@ -34,11 +42,14 @@ import {
   type InvoiceFormValues,
 } from "../schemas/invoiceForm";
 import { useOpenDues } from "../hooks/useOpenDues";
-import type { InvoiceDetail } from "../types";
+import { CHANNELS, type InvoiceDetail } from "../types";
 
 import CustomerFields from "./CustomerFields";
 import InvoiceItemsEditor from "./InvoiceItemsEditor";
 import InvoiceTotalsPanel from "./InvoiceTotalsPanel";
+
+// A select item cannot have an empty value.
+const NO_CHANNEL = "none";
 
 type Props = {
   invoice?: InvoiceDetail;
@@ -59,12 +70,15 @@ function emptyValues(mobile = ""): InvoiceFormValues {
     advance: "",
     advanceMethod: "cash",
     note: "",
+    assignedTo: "",
+    channel: "",
   };
 }
 
 /** New memo (no `invoice`) or edit an existing one. One screen, keyboard-first. */
 export default function InvoiceForm({ invoice, initialMobile }: Props) {
   const t = useTranslations("invoicing.form");
+  const tChannel = useTranslations("invoicing.channel");
   const router = useRouter();
   const isEdit = invoice !== undefined;
   const sections = useSections();
@@ -167,6 +181,44 @@ export default function InvoiceForm({ invoice, initialMobile }: Props) {
                 <FieldLabel htmlFor="paymentDueDate">{t("paymentDueDate")}</FieldLabel>
                 <FormDateInput id="paymentDueDate" control={control} name="paymentDueDate" />
                 <FieldErrorText message={formState.errors.paymentDueDate?.message} />
+              </Field>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3 lg:max-w-3xl">
+              <Field data-invalid={!!formState.errors.assignedTo}>
+                <FieldLabel htmlFor="assignedTo">{t("assignedTo")}</FieldLabel>
+                <Input
+                  id="assignedTo"
+                  maxLength={100}
+                  autoComplete="off"
+                  placeholder={t("assignedToPlaceholder")}
+                  {...register("assignedTo")}
+                />
+                <FieldErrorText message={formState.errors.assignedTo?.message} />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="channel">{tChannel("label")}</FieldLabel>
+                <Controller
+                  control={control}
+                  name="channel"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value || NO_CHANNEL}
+                      onValueChange={(v) => field.onChange(v === NO_CHANNEL ? "" : v)}
+                    >
+                      <SelectTrigger id="channel" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NO_CHANNEL}>{tChannel("none")}</SelectItem>
+                        {CHANNELS.map((c) => (
+                          <SelectItem key={c} value={c}>
+                            {tChannel(c)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
               </Field>
             </div>
             <InvoiceItemsEditor sections={sectionChoices} />

@@ -7,7 +7,7 @@ import pytest
 import time_machine
 
 from core.exceptions import BusinessError
-from core.models import Role
+from core.models import DefaultRole
 from invoicing import services
 from invoicing.models import Invoice
 from invoicing.tests.factories import make_invoice
@@ -162,7 +162,7 @@ def test_set_due_date_endpoint(api, org, owner):
 
 def test_set_due_date_needs_payment_permission(api, org, owner, make_user):
     memo = make_invoice(org, owner, total="100")
-    staff = make_user(role=Role.STAFF, username="counter")
+    staff = make_user(role=DefaultRole.STAFF, username="counter")
     resp = api(staff).post(
         f"{INVOICES}{memo.pk}/payment-due-date/", {"payment_due_date": None}, format="json"
     )

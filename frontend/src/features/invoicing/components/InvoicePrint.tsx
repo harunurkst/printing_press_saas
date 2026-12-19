@@ -125,6 +125,13 @@ export default function InvoicePrint() {
                 {t("mobile")}{" "}
                 <span className="font-semibold tabular-nums">{inv.customer.mobile}</span>
               </p>
+              {/* Always printed; with no date set it is left empty to write in by hand. */}
+              <p className="col-start-2 text-right">
+                {t("deliveryDate")}{" "}
+                <span className="border-muted-foreground inline-block min-w-24 border-b border-dotted font-semibold">
+                  {inv.delivery_date ? formatDate(inv.delivery_date) : "\u00a0"}
+                </span>
+              </p>
             </div>
           </section>
 
@@ -176,12 +183,6 @@ export default function InvoicePrint() {
                         {i > 0 && ", "}#{m.memo_no} (<Money value={m.carried} />)
                       </span>
                     ))}
-                  </p>
-                )}
-                {inv.delivery_date && (
-                  <p>
-                    <span className="text-muted-foreground">{t("deliveryDate")}</span>{" "}
-                    {formatDate(inv.delivery_date)}
                   </p>
                 )}
                 {inv.note && (
