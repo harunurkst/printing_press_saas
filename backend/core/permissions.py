@@ -1,8 +1,12 @@
-"""Roles -> permissions. The ONLY place that knows which role may do what."""
+"""Permissions, and what each default role starts with.
+
+Each press keeps its roles in `core.models.Role`; the owner edits them in the app. The
+permission strings, their dependencies and every check stay here.
+"""
 
 from rest_framework.permissions import BasePermission
 
-from core.models import Role
+from core.models import DefaultRole
 
 ALL_PERMISSIONS: frozenset[str] = frozenset(
     {
@@ -27,10 +31,34 @@ ALL_PERMISSIONS: frozenset[str] = frozenset(
     }
 )
 
-ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
-    Role.OWNER: ALL_PERMISSIONS,
-    Role.MANAGER: ALL_PERMISSIONS - {"users.manage", "invoice.reminders", "invoice.history"},
-    Role.ACCOUNTANT: frozenset(
+# A permission that is useless without another one brings it along.
+REQUIRED_WITH: dict[str, tuple[str, ...]] = {
+    "customer.edit": ("customer.view",),
+    "invoice.create": ("invoice.view", "customer.view"),
+    "invoice.edit": ("invoice.view", "customer.view"),
+    "invoice.pay": ("invoice.view",),
+    "invoice.cancel": ("invoice.view",),
+    "invoice.status": ("invoice.view",),
+    "invoice.reminders": ("invoice.view",),
+    "invoice.history": ("invoice.view",),
+    "finance.create": ("finance.view",),
+    "finance.void": ("finance.view",),
+    "stock.edit": ("stock.view",),
+}
+
+
+def with_required(permissions) -> list[str]:
+    """`permissions` plus what they need to be usable, sorted."""
+    wanted = set(permissions)
+    for perm in permissions:
+        wanted.update(REQUIRED_WITH.get(perm, ()))
+    return sorted(wanted)
+
+
+DEFAULT_ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
+    DefaultRole.OWNER: ALL_PERMISSIONS,
+    DefaultRole.MANAGER: ALL_PERMISSIONS - {"users.manage", "invoice.reminders", "invoice.history"},
+    DefaultRole.ACCOUNTANT: frozenset(
         {
             "customer.view",
             "customer.edit",
@@ -45,8 +73,8 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "reports.view",
         }
     ),
-    Role.STOREKEEPER: frozenset({"stock.view", "stock.edit"}),
-    Role.STAFF: frozenset(
+    DefaultRole.STOREKEEPER: frozenset({"stock.view", "stock.edit"}),
+    DefaultRole.STAFF: frozenset(
         {
             "customer.view",
             "customer.edit",
@@ -72,7 +100,12 @@ def is_tenant_user(user) -> bool:
 def permissions_for(user) -> frozenset[str]:
     if not is_tenant_user(user):
         return frozenset()
-    return ROLE_PERMISSIONS.get(user.role, frozenset())
+    role = user.role
+    if role is None or role.organization_id != user.organization_id:
+        return frozenset()
+    if role.is_owner:
+        return ALL_PERMISSIONS  # including ones added later
+    return ALL_PERMISSIONS.intersection(role.permissions)
 
 
 def has_perm(user, perm: str) -> bool:

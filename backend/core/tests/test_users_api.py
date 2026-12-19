@@ -1,6 +1,7 @@
 import pytest
 
-from core.models import Role, User
+from core.models import DefaultRole, User
+from core.services import default_role
 from core.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -21,7 +22,7 @@ def test_owner_creates_user_in_own_org_ignoring_client_org(api, owner, other_org
         {
             "username": "counter1",
             "password": "s3cure-pass-99",
-            "role": Role.STAFF,
+            "role": default_role(owner.organization, DefaultRole.STAFF).pk,
             "organization": other_org.id,
         },
         format="json",
@@ -34,14 +35,18 @@ def test_owner_creates_user_in_own_org_ignoring_client_org(api, owner, other_org
 
 
 def test_create_user_rejects_weak_password(api, owner):
+    staff_role = default_role(owner.organization, DefaultRole.STAFF).pk
     resp = api(owner).post(
-        URL, {"username": "x1", "password": "123", "role": Role.STAFF}, format="json"
+        URL, {"username": "x1", "password": "123", "role": staff_role}, format="json"
     )
     assert resp.status_code == 400
     assert "password" in resp.data
 
 
-@pytest.mark.parametrize("role", [Role.MANAGER, Role.ACCOUNTANT, Role.STAFF, Role.STOREKEEPER])
+@pytest.mark.parametrize(
+    "role",
+    [DefaultRole.MANAGER, DefaultRole.ACCOUNTANT, DefaultRole.STAFF, DefaultRole.STOREKEEPER],
+)
 def test_non_owner_cannot_manage_users(api, make_user, role):
     assert api(make_user(role)).get(URL).status_code == 403
 
@@ -57,21 +62,24 @@ def test_other_org_user_is_not_found(api, owner, other_org):
 
 
 def test_owner_can_change_role_and_deactivate(api, owner, make_user):
-    staff = make_user(Role.STAFF)
+    staff = make_user(DefaultRole.STAFF)
+    accountant = default_role(owner.organization, DefaultRole.ACCOUNTANT)
     resp = api(owner).patch(
-        f"{URL}{staff.id}/", {"role": Role.ACCOUNTANT, "is_active": False}, format="json"
+        f"{URL}{staff.id}/", {"role": accountant.pk, "is_active": False}, format="json"
     )
     assert resp.status_code == 200
     staff.refresh_from_db()
-    assert (staff.role, staff.is_active) == (Role.ACCOUNTANT, False)
+    assert (staff.role, staff.is_active) == (accountant, False)
 
 
-@pytest.mark.parametrize("change", [{"role": Role.STAFF}, {"is_active": False}])
-def test_owner_cannot_demote_or_deactivate_self(api, owner, change):
+@pytest.mark.parametrize("field", ["role", "is_active"])
+def test_owner_cannot_demote_or_deactivate_self(api, owner, field):
+    staff = default_role(owner.organization, DefaultRole.STAFF)
+    change = {"role": staff.pk} if field == "role" else {"is_active": False}
     resp = api(owner).patch(f"{URL}{owner.id}/", change, format="json")
     assert resp.status_code == 400
 
 
 def test_users_cannot_be_deleted(api, owner, make_user):
-    staff = make_user(Role.STAFF)
+    staff = make_user(DefaultRole.STAFF)
     assert api(owner).delete(f"{URL}{staff.id}/").status_code == 405

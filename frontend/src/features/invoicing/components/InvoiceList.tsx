@@ -60,8 +60,15 @@ import { moneySign } from "@/lib/money";
 
 import { useInvoices, useSections } from "../hooks/queries";
 import { MEMO_SEARCH_ID, memoToOpenOnEnter, newMemoMobile, searchTermFor } from "../search";
-import { ORDER_STATUSES, type InvoiceListItem, type OrderStatus } from "../types";
+import {
+  CHANNELS,
+  ORDER_STATUSES,
+  type Channel,
+  type InvoiceListItem,
+  type OrderStatus,
+} from "../types";
 
+import ChannelBadge from "./ChannelBadge";
 import Highlight from "./Highlight";
 import PaymentDialog from "./PaymentDialog";
 import OrderStatusBadge from "./OrderStatusBadge";
@@ -75,6 +82,7 @@ const filterParsers = {
   q: parseAsString.withDefault(""),
   status: parseAsStringLiteral(["active", "cancelled"] as const),
   order: parseAsStringLiteral(ORDER_STATUSES),
+  channel: parseAsStringLiteral(CHANNELS),
   due: parseAsBoolean.withDefault(false),
   from: parseAsString.withDefault(""),
   to: parseAsString.withDefault(""),
@@ -91,6 +99,7 @@ export default function InvoiceList() {
   const { formatDate } = useDateFormat();
   const t = useTranslations("invoicing.list");
   const tOrder = useTranslations("invoicing.orderStatus");
+  const tChannel = useTranslations("invoicing.channel");
   const router = useRouter();
   const { can } = useCan();
   const [filters, setFilters] = useQueryStates(filterParsers);
@@ -108,6 +117,7 @@ export default function InvoiceList() {
   const moreFilterCount = [
     filters.status,
     filters.order,
+    filters.channel,
     filters.section,
     !isToday && (filters.from || filters.to),
   ].filter(Boolean).length;
@@ -121,6 +131,7 @@ export default function InvoiceList() {
     q: filters.q.trim(),
     status: filters.status ?? "",
     order_status: filters.order ?? "",
+    channel: filters.channel ?? "",
     has_due: filters.due || undefined,
     date_from: filters.from,
     date_to: filters.to,
@@ -334,6 +345,27 @@ export default function InvoiceList() {
                 </Select>
               </div>
               <div className="grid gap-1.5">
+                <Label htmlFor="channel-filter">{tChannel("label")}</Label>
+                <Select
+                  value={filters.channel ?? ALL}
+                  onValueChange={(v) =>
+                    void setFilters({ channel: v === ALL ? null : (v as Channel), page: 1 })
+                  }
+                >
+                  <SelectTrigger id="channel-filter" className="w-36">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>{t("allChannels")}</SelectItem>
+                    {CHANNELS.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {tChannel(c)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-1.5">
                 <Label htmlFor="section-filter">{t("section")}</Label>
                 <Select
                   value={filters.section ? String(filters.section) : ALL}
@@ -499,7 +531,15 @@ export default function InvoiceList() {
                         <PaymentStatusBadge status={inv.payment_status} />
                       </TableCell>
                       <TableCell>
-                        <OrderStatusBadge status={inv.order_status} />
+                        <div className="flex flex-wrap gap-1">
+                          <OrderStatusBadge status={inv.order_status} />
+                          <ChannelBadge channel={inv.channel} />
+                        </div>
+                        {inv.assigned_to && (
+                          <div className="mt-1 text-xs">
+                            {t("assigned", { name: inv.assigned_to })}
+                          </div>
+                        )}
                         {inv.delivery_date && inv.order_status !== "delivered" && (
                           <div className="text-muted-foreground mt-1 text-xs">
                             {t("deliverBy", { date: formatDate(inv.delivery_date) })}

@@ -5,7 +5,14 @@ from django.core.exceptions import ValidationError
 from django.db.models import Case, Exists, IntegerField, OuterRef, Q, When
 
 from core.validators import normalize_mobile
-from invoicing.models import Customer, Invoice, InvoiceItem, InvoiceStatus, OrderStatus
+from invoicing.models import (
+    Channel,
+    Customer,
+    Invoice,
+    InvoiceItem,
+    InvoiceStatus,
+    OrderStatus,
+)
 
 
 def _filter_mobile(field: str):
@@ -23,6 +30,7 @@ class InvoiceFilter(django_filters.FilterSet):
     date_to = django_filters.DateFilter(field_name="date", lookup_expr="lte")
     status = django_filters.ChoiceFilter(choices=InvoiceStatus.choices)
     order_status = django_filters.ChoiceFilter(choices=OrderStatus.choices)
+    channel = django_filters.ChoiceFilter(choices=Channel.choices)
     section = django_filters.NumberFilter(method="filter_section")
     mobile = django_filters.CharFilter(method=_filter_mobile("customer_mobile"))
     has_due = django_filters.BooleanFilter(method="filter_has_due")

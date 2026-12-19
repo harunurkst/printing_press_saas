@@ -33,6 +33,7 @@ import { useInvoice } from "../hooks/queries";
 import { useIdParam } from "../hooks/useIdParam";
 
 import CancelInvoiceDialog from "./CancelInvoiceDialog";
+import ChannelBadge from "./ChannelBadge";
 import DueDateDialog from "./DueDateDialog";
 import MemoHistory from "./MemoHistory";
 import OrderStatusBadge from "./OrderStatusBadge";
@@ -53,6 +54,7 @@ export default function InvoiceDetailView() {
   const { formatDate, formatDateTime } = useDateFormat();
   const t = useTranslations("invoicing.detail");
   const tMethod = useTranslations("invoicing.paymentMethod");
+  const tChannel = useTranslations("invoicing.channel");
   const id = useIdParam();
   const query = useInvoice(id);
   const [paying, setPaying] = useState(false);
@@ -165,6 +167,12 @@ export default function InvoiceDetailView() {
                 <Info label={t("deliveryDate")}>
                   {inv.delivery_date ? formatDate(inv.delivery_date) : "—"}
                 </Info>
+                {inv.assigned_to && <Info label={t("assignedTo")}>{inv.assigned_to}</Info>}
+                {inv.channel && (
+                  <Info label={tChannel("label")}>
+                    <ChannelBadge channel={inv.channel} />
+                  </Info>
+                )}
                 {inv.customer.address && <Info label={t("address")}>{inv.customer.address}</Info>}
                 {inv.note && <Info label={t("note")}>{inv.note}</Info>}
               </dl>

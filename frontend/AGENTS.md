@@ -15,7 +15,7 @@ Theming is token-based (see `app/globals.css`). shadcn components read those tok
 1. **Check what is installed** in `src/components/ui/`. If a suitable component exists, use it.
 2. **If it is not installed, add it from shadcn** before writing anything custom: `pnpm exec shadcn add <component>` (e.g. `input`, `card`, `dialog`, `table`, `form`, `select`). Use `--dry-run` to preview.
 3. **Compose, don't reinvent.** Build larger pieces (forms, tables, dashboards) from shadcn primitives. Only write a custom component when no shadcn component or composition fits.
-4. **Never hard-code colors** (no hex, rgb, or raw palette utilities like `bg-green-500`). Use semantic utilities such as `bg-background`, `text-foreground`, `bg-primary`, `text-muted-foreground`, `border-border`. Do not use the raw `--color-brand-*` primitives in components.
+4. **Never hard-code colors** (no hex, rgb, or raw palette utilities like `bg-green-500`). Use semantic utilities such as `bg-background`, `text-foreground`, `bg-primary`, `text-muted-foreground`, `border-border`. Do not use the raw `--color-brand-*` primitives in components. Status colours come from `TONE` in `src/lib/statusStyles.ts`.
 5. **Do not hand-edit** generated files in `src/components/ui/` for one-off styling. Pass `className` or change the tokens in `app/globals.css` instead.
 6. Icons come from `lucide-react`. Merge classes with `cn()` from `@/lib/utils`.
 
@@ -78,7 +78,7 @@ The UI gates on **permissions**, never on role names. Hiding UI is convenience o
 API enforces every rule.
 
 - The permission strings in `src/lib/rbac/permissions.ts` mirror the backend's
-  `core/permissions.py`. The role → permission map lives **only in the backend**; the signed-in
+  `core/permissions.py`. Roles are each press's own, kept **only in the backend**; the signed-in
   user's permissions come from `GET /api/v1/auth/me/` (`useSession()`, below `<AuthGate>`).
 - **Never write `user.role === "owner"`** (or similar). Check a permission.
 - Gating tools:
@@ -86,7 +86,7 @@ API enforces every rule.
   - Whole pages: `<PermissionGuard permission={PERMISSIONS.X}>` (client component).
   - Navigation: each item in `src/components/layout/dashboard-nav.ts` has a `permission`.
 - New permission: add it in the backend first, then to `PERMISSIONS` here, then gate the nav
-  item, page and controls. New role: add it to `roles.ts` and `dashboard.roles` in `en.json`.
+  item, page and controls. Label it under `users.roles.permissions` in both message files. Role names: `useRoleName()`.
 - Auth is a Django session cookie + CSRF (axios sends `X-CSRFToken` from the `csrftoken`
   cookie). Django rotates the token at login; a 401 anywhere sends the user to `/login?next=`.
 

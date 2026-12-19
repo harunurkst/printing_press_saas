@@ -20,16 +20,17 @@ import {
 } from "@/components/ui/sidebar";
 import { useSession } from "@/features/auth/components/SessionContext";
 import { useLogout } from "@/features/auth/hooks/useLogout";
+import { useRoleName } from "@/features/rbac/hooks/useRoleName";
 
 export default function UserMenu() {
   const t = useTranslations("dashboard.user");
-  const tRoles = useTranslations("dashboard.roles");
+  const roleName = useRoleName();
   const { isMobile } = useSidebar();
   const user = useSession();
   const logout = useLogout();
 
   const name = user.displayName;
-  const roleLabel = tRoles(user.role);
+  const roleLabel = roleName(user.role);
 
   return (
     <SidebarMenu>

@@ -137,6 +137,8 @@ TRACKED_FIELDS = (
     "order_status",
     "status",
     "cancel_reason",
+    "assigned_to",
+    "channel",
 )
 
 
@@ -319,6 +321,8 @@ def create_invoice(
     advance_method: str = PaymentMethod.CASH,
     delivery_date: Date | None = None,
     payment_due_date: Date | None = None,
+    assigned_to: str = "",
+    channel: str = "",
 ) -> Invoice:
     date = date or timezone.localdate()
     _check_date(date)
@@ -348,6 +352,8 @@ def create_invoice(
         discount=discount,
         total=total,
         note=note.strip(),
+        assigned_to=assigned_to.strip(),
+        channel=channel,
     )
     for row in rows:
         row.invoice = invoice
@@ -386,6 +392,8 @@ def update_invoice(
     note: str,
     delivery_date: Date | None = None,
     payment_due_date: Date | None = None,
+    assigned_to: str = "",
+    channel: str = "",
 ) -> Invoice:
     invoice = _locked_invoice(org, invoice_id)
     _check_date(date)
@@ -402,6 +410,7 @@ def update_invoice(
         _change_due_date(org, user, invoice, payment_due_date)
         invoice.subtotal, invoice.discount, invoice.total = subtotal, discount, total
         invoice.note = note.strip()
+        invoice.assigned_to, invoice.channel = assigned_to.strip(), channel
         invoice.save()
         invoice.items.all().delete()
         for row in rows:

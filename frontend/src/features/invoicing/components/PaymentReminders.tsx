@@ -24,6 +24,8 @@ import { todayInDhaka, useDateFormat } from "@/lib/dates";
 import { useReminders } from "../hooks/queries";
 import { customerHref, invoiceHref } from "../links";
 
+import OrderStatusBadge from "./OrderStatusBadge";
+
 function ReminderTable({ noDate }: { noDate: boolean }) {
   const t = useTranslations("invoicing.reminders");
   const { formatDate } = useDateFormat();
@@ -46,14 +48,23 @@ function ReminderTable({ noDate }: { noDate: boolean }) {
             <TableHead>{t("mobile")}</TableHead>
             <TableHead>{t("latestMemo")}</TableHead>
             <TableHead>{t("date")}</TableHead>
+            <TableHead>{t("orderStatus")}</TableHead>
             <TableHead className="text-right">{t("due")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {query.data.results.map((r) => {
             const date = r.payment_due_date;
+            const overdue = date !== null && date < today;
             return (
-              <TableRow key={r.id}>
+              <TableRow
+                key={r.id}
+                className={
+                  overdue
+                    ? "bg-row-overdue hover:bg-row-overdue [&>td:first-child]:border-l-error [&>td:first-child]:border-l-4"
+                    : undefined
+                }
+              >
                 <TableCell>
                   <Link href={customerHref(r.customer_id)} className="font-medium underline">
                     {r.customer_name}
@@ -69,8 +80,11 @@ function ReminderTable({ noDate }: { noDate: boolean }) {
                 </TableCell>
                 <TableCell className={date && date <= today ? "text-error font-medium" : undefined}>
                   {date ? formatDate(date) : "—"}
-                  {date && date < today && ` · ${t("overdue")}`}
+                  {overdue && ` · ${t("overdue")}`}
                   {date === today && ` · ${t("today")}`}
+                </TableCell>
+                <TableCell>
+                  <OrderStatusBadge status={r.order_status} />
                 </TableCell>
                 <TableCell className="text-right">
                   <Money value={r.customer_due} />

@@ -3,7 +3,7 @@ from unittest.mock import patch
 import pytest
 from django.core.management import CommandError, call_command
 
-from core.models import Organization, Role, User
+from core.models import DefaultRole, Organization, User
 from finance.models import Category
 
 pytestmark = pytest.mark.django_db
@@ -15,7 +15,7 @@ def test_creates_org_owner_and_default_categories():
         call_command("create_organization", "--name", "Al Karim", "--owner-username", "karim")
     org = Organization.objects.get(name="Al Karim")
     owner = User.objects.get(username="karim")
-    assert (owner.organization, owner.role) == (org, Role.OWNER)
+    assert (owner.organization, owner.role.key) == (org, DefaultRole.OWNER)
     assert owner.check_password("s3cure-owner-pass")
     assert Category.objects.filter(organization=org, name="Salary").exists()
 

@@ -28,9 +28,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ROLES } from "@/lib/rbac/roles";
+import { useRoleName } from "@/features/rbac/hooks/useRoleName";
 
-import { useSaveUser } from "../hooks/queries";
+import { useRoles, useSaveUser } from "../hooks/queries";
 import type { StaffUser } from "../types";
 
 function makeSchema(isEdit: boolean) {
@@ -38,7 +38,7 @@ function makeSchema(isEdit: boolean) {
     username: z.string().trim().min(1, { error: "validation.required" }).max(150),
     first_name: z.string().trim().max(150),
     last_name: z.string().trim().max(150),
-    role: z.enum(ROLES),
+    role: z.string().min(1, { error: "validation.required" }),
     // New users need a password; on edit an empty password means "keep the current one".
     password: isEdit
       ? z.string().refine((v) => v === "" || v.length >= 8, { error: "validation.passwordLength" })
@@ -59,7 +59,9 @@ export default function UserDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations("users");
-  const tRole = useTranslations("dashboard.roles");
+  const roleName = useRoleName();
+  const roles = useRoles().data ?? [];
+  const staffRole = roles.find((r) => r.key === "staff");
   const isEdit = user !== null;
   const mutation = useSaveUser();
   const { control, register, handleSubmit, setError, formState } = useForm<Values>({
@@ -68,13 +70,14 @@ export default function UserDialog({
       username: user?.username ?? "",
       first_name: user?.first_name ?? "",
       last_name: user?.last_name ?? "",
-      role: user?.role ?? "staff",
+      role: String(user?.role ?? staffRole?.id ?? ""),
       password: "",
     },
   });
   const serverErrors = useServerErrors(setError, FIELDS);
 
-  async function onSubmit({ password, ...values }: Values) {
+  async function onSubmit({ password, role, ...rest }: Values) {
+    const values = { ...rest, role: Number(role) };
     serverErrors.clear();
     try {
       await mutation.mutateAsync({
@@ -126,9 +129,9 @@ export default function UserDialog({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {ROLES.map((r) => (
-                        <SelectItem key={r} value={r}>
-                          {tRole(r)}
+                      {roles.map((r) => (
+                        <SelectItem key={r.id} value={String(r.id)}>
+                          {roleName(r)}
                         </SelectItem>
                       ))}
                     </SelectContent>

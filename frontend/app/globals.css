@@ -94,14 +94,21 @@
   --color-selection-bg: var(--color-brand-200); /* Text selection          */
 
   /* == Feedback — Semantic (brand-harmonized) == */
-  --color-success: #4a7c59; /* Green, not in palette — keep neutral */
-  --color-success-subtle: #edf4ef;
-  --color-warning: #a07c2e;
-  --color-warning-subtle: #fdf6e3;
-  --color-error: #9e3a2f;
-  --color-error-subtle: #fdf0ee;
-  --color-info: var(--color-brand-500);
-  --color-info-subtle: var(--color-brand-100);
+  /* Deep enough for white badge text, and clearly apart from each other. One meaning each:
+   * green = paid / done / active, amber = waiting, red = unpaid / overdue,
+   * blue = in progress, violet = ready, grey = cancelled / inactive. */
+  --color-success: #15803d;
+  --color-success-subtle: #bbf7d0;
+  --color-warning: #b45309;
+  --color-warning-subtle: #fde68a;
+  --color-error: #b91c1c;
+  --color-error-subtle: #fee2e2;
+  --color-info: #1d4ed8;
+  --color-info-subtle: #bfdbfe;
+  --color-ready: #6d28d9;
+  --color-inactive: #52525b;
+  --color-status-foreground: #ffffff;
+  --color-row-overdue: #fecaca; /* a whole overdue table row */
 
   /* ── Semantic spacing ── */
   --space-component-gap: var(--spacing-6); /* between cards */
@@ -174,6 +181,7 @@
   --color-success-subtle: rgba(74, 124, 89, 0.2);
   --color-warning-subtle: rgba(160, 124, 46, 0.2);
   --color-error-subtle: rgba(158, 58, 47, 0.2);
+  --color-row-overdue: rgba(185, 28, 28, 0.45);
   --color-info-subtle: var(--color-brand-800);
 
   /* ─────────────────────────────────────────────

@@ -76,7 +76,7 @@ def test_logout_ends_session(api, owner):
 
 
 def test_signed_in_user_without_permission_gets_403_not_401(api, make_user):
-    from core.models import Role
+    from core.models import DefaultRole
 
-    resp = api(make_user(Role.STOREKEEPER)).get("/api/v1/invoices/")
+    resp = api(make_user(DefaultRole.STOREKEEPER)).get("/api/v1/invoices/")
     assert resp.status_code == 403

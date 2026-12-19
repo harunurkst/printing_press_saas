@@ -277,7 +277,9 @@
       "headerSearchPlaceholder": "Find memo: no., mobile, name",
       "orderStatus": "Order",
       "allOrderStatuses": "All orders",
-      "deliverBy": "Deliver by {date}"
+      "deliverBy": "Deliver by {date}",
+      "assigned": "Assigned: {name}",
+      "allChannels": "All"
     },
     "form": {
       "newTitle": "New memo",
@@ -336,7 +338,9 @@
         "payable": "Total payable"
       },
       "deliveryDate": "Delivery date",
-      "paymentDueDate": "Payment due by"
+      "paymentDueDate": "Payment due by",
+      "assignedTo": "Assigned to (optional)",
+      "assignedToPlaceholder": "Employee's name"
     },
     "detail": {
       "title": "Memo #{memo}",
@@ -379,7 +383,8 @@
       "remainingDue": "Due after this:",
       "dueDateHistory": "Payment date changes",
       "oldDueDate": "Old payment date",
-      "dateOnLatest": "Now follows memo #{memo}"
+      "dateOnLatest": "Now follows memo #{memo}",
+      "assignedTo": "Assigned to"
     },
     "payment": {
       "title": "Payment for memo #{memo}",
@@ -449,7 +454,7 @@
       "emailLabel": "Email",
       "facebookLabel": "Facebook",
       "sectionColumn": "Section",
-      "deliveryDate": "Delivery:",
+      "deliveryDate": "Delivery date:",
       "previousDue": "Previous due",
       "payable": "Total payable",
       "previousMemos": "Previous due from memo:",
@@ -484,7 +489,8 @@
       "date": "Payment date",
       "due": "Total due",
       "overdue": "overdue",
-      "today": "today"
+      "today": "today",
+      "orderStatus": "Order Status"
     },
     "history": {
       "title": "Edit history",
@@ -503,12 +509,20 @@
         "note": "Note",
         "order_status": "Order status",
         "status": "Memo status",
-        "cancel_reason": "Cancel reason"
+        "cancel_reason": "Cancel reason",
+        "assigned_to": "Assigned to",
+        "channel": "Online / Offline"
       },
       "status": {
         "active": "Active",
         "cancelled": "Cancelled"
       }
+    },
+    "channel": {
+      "label": "Online / Offline",
+      "none": "Not set",
+      "online": "Online",
+      "offline": "Offline"
     }
   },
   "finance": {
@@ -656,7 +670,47 @@
     "deactivated": "{username} can no longer sign in",
     "save": "Save",
     "cancel": "Cancel",
-    "saved": "User saved"
+    "saved": "User saved",
+    "roles": {
+      "title": "Roles",
+      "description": "What each job in your press is allowed to do.",
+      "new": "Add role",
+      "name": "Role name",
+      "can": "Allowed to",
+      "users": "Users",
+      "actions": "Actions",
+      "everything": "Everything",
+      "nothing": "Nothing yet",
+      "editTitle": "Edit role {name}",
+      "deleteTitle": "Delete role {name}",
+      "deleteHint": "A role can only be deleted when no user has it.",
+      "dialogHint": "What one action needs (for example, seeing memos to take payments) is added for you.",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Role saved",
+      "deleted": "Role {name} deleted",
+      "permissions": {
+        "users_manage": "Manage users and roles",
+        "settings_manage": "Change press settings",
+        "customer_view": "See customers",
+        "customer_edit": "Edit customers",
+        "invoice_view": "See memos",
+        "invoice_create": "Create memos",
+        "invoice_edit": "Edit memos",
+        "invoice_pay": "Take payments",
+        "invoice_cancel": "Cancel memos",
+        "invoice_status": "Change order status",
+        "invoice_reminders": "See payment reminders",
+        "invoice_history": "See memo edit history",
+        "finance_view": "See expenses and income",
+        "finance_create": "Record expenses and income",
+        "finance_void": "Void expenses and income",
+        "reports_view": "See reports and totals",
+        "stock_view": "See stock",
+        "stock_edit": "Change stock"
+      }
+    }
   },
   "stock": {
     "units": {

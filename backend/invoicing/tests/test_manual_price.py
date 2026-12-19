@@ -6,7 +6,7 @@ import pytest
 from rest_framework.test import APIClient
 
 from core.exceptions import BusinessError
-from core.models import Role
+from core.models import DefaultRole
 from core.tests.factories import OrganizationFactory, UserFactory
 from invoicing import services
 from invoicing.services import CustomerInput, ItemInput
@@ -82,7 +82,7 @@ def test_rejects_unclear_or_invalid_pricing(org, user, section, quantity, unit_p
 
 def test_api_accepts_and_returns_a_manual_total(org, section):
     client = APIClient()
-    client.force_authenticate(UserFactory(organization=org, role=Role.OWNER))
+    client.force_authenticate(UserFactory(organization=org, role=DefaultRole.OWNER))
     payload = {
         "customer": {"mobile": "01712345678", "name": "Rahim"},
         "items": [{"description": "Banner", "section": section.id, "line_total": "750"}],

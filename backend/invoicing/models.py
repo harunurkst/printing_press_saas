@@ -68,6 +68,13 @@ class OrderStatus(models.TextChoices):
     DELIVERED = "delivered", "Delivered"
 
 
+class Channel(models.TextChoices):
+    """How the order came in; optional."""
+
+    ONLINE = "online", "Online"
+    OFFLINE = "offline", "Offline"
+
+
 def signed_amount() -> Case:
     """Payment amount with refunds negative, for summing net paid."""
     return Case(When(kind=PaymentKind.REFUND, then=-F("amount")), default=F("amount"))
@@ -104,6 +111,9 @@ class Invoice(TenantModel):
     order_status = models.CharField(
         max_length=10, choices=OrderStatus.choices, default=OrderStatus.PENDING
     )
+    # Typed by hand (workers need no login); blank = nobody in particular.
+    assigned_to = models.CharField(max_length=100, blank=True)
+    channel = models.CharField(max_length=10, choices=Channel.choices, blank=True)
     subtotal = money_field()
     discount = money_field(default=ZERO)
     total = money_field()

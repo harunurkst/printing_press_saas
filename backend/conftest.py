@@ -1,7 +1,7 @@
 import pytest
 from rest_framework.test import APIClient
 
-from core.models import Role
+from core.models import DefaultRole
 from core.tests.factories import OrganizationFactory, UserFactory
 
 
@@ -17,7 +17,7 @@ def other_org():
 
 @pytest.fixture
 def make_user(org):
-    def _make(role=Role.OWNER, organization=None, **kwargs):
+    def _make(role=DefaultRole.OWNER, organization=None, **kwargs):
         return UserFactory(role=role, organization=organization or org, **kwargs)
 
     return _make
@@ -25,7 +25,7 @@ def make_user(org):
 
 @pytest.fixture
 def owner(make_user):
-    return make_user(Role.OWNER)
+    return make_user(DefaultRole.OWNER)
 
 
 @pytest.fixture

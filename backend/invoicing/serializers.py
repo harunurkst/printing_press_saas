@@ -9,6 +9,7 @@ from core.validators import normalize_mobile
 from invoicing import services
 from invoicing.models import (
     ZERO,
+    Channel,
     Customer,
     DueDateChange,
     Invoice,
@@ -128,6 +129,8 @@ class InvoiceListSerializer(serializers.ModelSerializer):
             "order_status",
             "delivery_date",
             "payment_due_date",
+            "assigned_to",
+            "channel",
         ]
 
     def get_payment_status(self, invoice: Invoice) -> str:
@@ -153,6 +156,7 @@ class ReminderSerializer(serializers.ModelSerializer):
             "customer_mobile",
             "payment_due_date",
             "customer_due",
+            "order_status",
         ]
 
 
@@ -275,6 +279,8 @@ class InvoiceDetailSerializer(InvoiceListSerializer):
             "order_status",
             "delivery_date",
             "payment_due_date",
+            "assigned_to",
+            "channel",
             "note",
             "cancel_reason",
             "cancelled_at",
@@ -350,6 +356,11 @@ class _InvoiceWriteSerializer(serializers.Serializer):
     delivery_date = serializers.DateField(required=False, allow_null=True, default=None)
     payment_due_date = serializers.DateField(required=False, allow_null=True, default=None)
 
+    assigned_to = serializers.CharField(
+        required=False, allow_blank=True, default="", max_length=100
+    )
+    channel = serializers.ChoiceField(Channel.choices, required=False, allow_blank=True, default="")
+
     def items_input(self) -> list[ItemInput]:
         return [
             ItemInput(
@@ -371,6 +382,8 @@ class _InvoiceWriteSerializer(serializers.Serializer):
             "note": d["note"],
             "delivery_date": d["delivery_date"],
             "payment_due_date": d["payment_due_date"],
+            "assigned_to": d["assigned_to"],
+            "channel": d["channel"],
         }
 
 

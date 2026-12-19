@@ -1,7 +1,9 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Lower
 
 
 class Organization(models.Model):
@@ -23,7 +25,9 @@ class Organization(models.Model):
         return self.name
 
 
-class Role(models.TextChoices):
+class DefaultRole(models.TextChoices):
+    """The roles every new press starts with. All but Owner can be changed or deleted."""
+
     OWNER = "owner", "Owner"
     MANAGER = "manager", "Manager"
     ACCOUNTANT = "accountant", "Accountant"
@@ -31,20 +35,60 @@ class Role(models.TextChoices):
     STAFF = "staff", "Staff"
 
 
+class Role(models.Model):
+    """A press's own job title and what it may do. Changed only through core.services."""
+
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name="roles")
+    name = models.CharField(max_length=50)
+    # Set on the default roles so the UI can translate their names; cleared by a rename.
+    key = models.CharField(max_length=20, choices=DefaultRole.choices, blank=True)
+    # Ignored for Owner, which always has everything (core.permissions).
+    permissions = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint("organization", Lower("name"), name="role_name_unique_per_org"),
+            models.UniqueConstraint(
+                fields=["organization", "key"],
+                condition=~Q(key=""),
+                name="role_key_unique_per_org",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+    @property
+    def is_owner(self) -> bool:
+        return self.key == DefaultRole.OWNER
+
+
 class User(AbstractUser):
     # Null only for platform superusers, who work in Django admin, not the tenant API.
     organization = models.ForeignKey(
         Organization, on_delete=models.PROTECT, null=True, blank=True, related_name="users"
     )
-    role = models.CharField(max_length=20, choices=Role.choices, default=Role.STAFF)
+    role = models.ForeignKey(
+        Role, on_delete=models.PROTECT, null=True, blank=True, related_name="users"
+    )
 
     class Meta:
         constraints = [
             models.CheckConstraint(
                 condition=Q(is_superuser=True) | Q(organization__isnull=False),
                 name="user_org_required_unless_superuser",
-            )
+            ),
+            models.CheckConstraint(
+                condition=Q(is_superuser=True) | Q(role__isnull=False),
+                name="user_role_required_unless_superuser",
+            ),
         ]
+
+    def clean(self) -> None:
+        super().clean()
+        if self.role and self.role.organization_id != self.organization_id:
+            raise ValidationError({"role": "Choose a role of the user's own organization."})
 
 
 class PaymentMethod(models.TextChoices):

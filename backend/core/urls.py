@@ -4,6 +4,7 @@ from rest_framework.routers import SimpleRouter
 from core import views
 
 router = SimpleRouter()
+router.register("roles", views.RoleViewSet, basename="role")
 router.register("users", views.UserViewSet, basename="user")
 
 urlpatterns = [

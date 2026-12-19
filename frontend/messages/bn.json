@@ -277,7 +277,9 @@
       "headerSearchPlaceholder": "মেমো খুঁজুন: নং, মোবাইল, নাম",
       "orderStatus": "অর্ডার",
       "allOrderStatuses": "সব অর্ডার",
-      "deliverBy": "ডেলিভারি {date}"
+      "deliverBy": "ডেলিভারি {date}",
+      "assigned": "দায়িত্বে: {name}",
+      "allChannels": "সব"
     },
     "form": {
       "newTitle": "নতুন মেমো",
@@ -336,7 +338,9 @@
         "payable": "সর্বমোট"
       },
       "deliveryDate": "ডেলিভারির তারিখ",
-      "paymentDueDate": "বাকি পরিশোধের তারিখ"
+      "paymentDueDate": "বাকি পরিশোধের তারিখ",
+      "assignedTo": "দায়িত্বে (ঐচ্ছিক)",
+      "assignedToPlaceholder": "কর্মচারীর নাম"
     },
     "detail": {
       "title": "মেমো #{memo}",
@@ -379,7 +383,8 @@
       "remainingDue": "এরপর বাকি:",
       "dueDateHistory": "পরিশোধের তারিখ পরিবর্তন",
       "oldDueDate": "আগের পরিশোধের তারিখ",
-      "dateOnLatest": "এখন মেমো #{memo}-এর তারিখ প্রযোজ্য"
+      "dateOnLatest": "এখন মেমো #{memo}-এর তারিখ প্রযোজ্য",
+      "assignedTo": "দায়িত্বে"
     },
     "payment": {
       "title": "মেমো #{memo}-এর টাকা জমা",
@@ -449,7 +454,7 @@
       "emailLabel": "ইমেইল",
       "facebookLabel": "ফেসবুক",
       "sectionColumn": "বিভাগ",
-      "deliveryDate": "ডেলিভারি:",
+      "deliveryDate": "ডেলিভারি তারিখ:",
       "previousDue": "আগের বাকি",
       "payable": "সর্বমোট",
       "previousMemos": "আগের বাকি যে মেমোর:",
@@ -484,7 +489,8 @@
       "date": "পরিশোধের তারিখ",
       "due": "মোট বাকি",
       "overdue": "তারিখ পার হয়েছে",
-      "today": "আজ"
+      "today": "আজ",
+      "orderStatus": "অর্ডারের অবস্থা"
     },
     "history": {
       "title": "সম্পাদনার ইতিহাস",
@@ -503,12 +509,20 @@
         "note": "নোট",
         "order_status": "অর্ডারের অবস্থা",
         "status": "মেমোর অবস্থা",
-        "cancel_reason": "বাতিলের কারণ"
+        "cancel_reason": "বাতিলের কারণ",
+        "assigned_to": "দায়িত্বে",
+        "channel": "অনলাইন / অফলাইন"
       },
       "status": {
         "active": "সক্রিয়",
         "cancelled": "বাতিল"
       }
+    },
+    "channel": {
+      "label": "অনলাইন / অফলাইন",
+      "none": "দেওয়া হয়নি",
+      "online": "অনলাইন",
+      "offline": "অফলাইন"
     }
   },
   "finance": {
@@ -656,7 +670,47 @@
     "deactivated": "{username} আর লগইন করতে পারবেন না",
     "save": "সংরক্ষণ",
     "cancel": "বাতিল",
-    "saved": "ব্যবহারকারীর তথ্য সংরক্ষণ হয়েছে"
+    "saved": "ব্যবহারকারীর তথ্য সংরক্ষণ হয়েছে",
+    "roles": {
+      "title": "রোল",
+      "description": "আপনার প্রেসের কোন পদ কী করতে পারবে।",
+      "new": "রোল যোগ করুন",
+      "name": "রোলের নাম",
+      "can": "যা করতে পারবে",
+      "users": "ইউজার",
+      "actions": "অ্যাকশন",
+      "everything": "সবকিছু",
+      "nothing": "এখনো কিছু না",
+      "editTitle": "{name} রোল সম্পাদনা",
+      "deleteTitle": "{name} রোল মুছুন",
+      "deleteHint": "কোনো ইউজার না থাকলেই কেবল রোল মোছা যায়।",
+      "dialogHint": "কোনো কাজের জন্য যা লাগে (যেমন পেমেন্ট নিতে মেমো দেখা) তা নিজে থেকেই যোগ হয়।",
+      "delete": "মুছুন",
+      "cancel": "বাতিল",
+      "save": "সেভ করুন",
+      "saved": "রোল সেভ হয়েছে",
+      "deleted": "{name} রোল মোছা হয়েছে",
+      "permissions": {
+        "users_manage": "ইউজার ও রোল পরিচালনা",
+        "settings_manage": "প্রেসের সেটিংস পরিবর্তন",
+        "customer_view": "কাস্টমার দেখা",
+        "customer_edit": "কাস্টমার সম্পাদনা",
+        "invoice_view": "মেমো দেখা",
+        "invoice_create": "মেমো তৈরি",
+        "invoice_edit": "মেমো সম্পাদনা",
+        "invoice_pay": "পেমেন্ট নেওয়া",
+        "invoice_cancel": "মেমো বাতিল",
+        "invoice_status": "অর্ডারের অবস্থা পরিবর্তন",
+        "invoice_reminders": "পেমেন্ট রিমাইন্ডার দেখা",
+        "invoice_history": "মেমোর সম্পাদনার ইতিহাস দেখা",
+        "finance_view": "খরচ ও আয় দেখা",
+        "finance_create": "খরচ ও আয় লেখা",
+        "finance_void": "খরচ ও আয় বাতিল",
+        "reports_view": "রিপোর্ট ও মোট হিসাব দেখা",
+        "stock_view": "স্টক দেখা",
+        "stock_edit": "স্টক পরিবর্তন"
+      }
+    }
   },
   "stock": {
     "units": {

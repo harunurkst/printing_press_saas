@@ -10,6 +10,10 @@ export type PaymentStatus = "unpaid" | "partial" | "paid" | "cancelled";
 export const ORDER_STATUSES = ["pending", "working", "ready", "delivered"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+/** How the order came in; "" = not chosen. */
+export const CHANNELS = ["online", "offline"] as const;
+export type Channel = (typeof CHANNELS)[number];
+
 export type Section = { id: number; name: string; is_active: boolean };
 
 export type Customer = {
@@ -45,6 +49,8 @@ export type InvoiceListItem = {
   /** Promised dates (YYYY-MM-DD); null when not set. */
   delivery_date: string | null;
   payment_due_date: string | null;
+  assigned_to: string;
+  channel: Channel | "";
 };
 
 export type InvoiceItem = {
@@ -94,6 +100,7 @@ export type PaymentReminder = {
   payment_due_date: string | null;
   /** Everything the customer owes, older memos included. */
   customer_due: string;
+  order_status: OrderStatus;
 };
 
 export type InvoiceDetail = {
@@ -126,6 +133,8 @@ export type InvoiceDetail = {
   order_status: OrderStatus;
   delivery_date: string | null;
   payment_due_date: string | null;
+  assigned_to: string;
+  channel: Channel | "";
   note: string;
   cancel_reason: string;
   cancelled_at: string | null;
@@ -152,6 +161,8 @@ export type InvoiceCreateInput = {
   items: InvoiceItemInput[];
   discount: string;
   note: string;
+  assigned_to: string;
+  channel: Channel | "";
   advance_amount: string;
   advance_method: PaymentMethod;
 };
@@ -163,6 +174,8 @@ export type InvoiceUpdateInput = {
   items: InvoiceItemInput[];
   discount: string;
   note: string;
+  assigned_to: string;
+  channel: Channel | "";
 };
 
 export type InvoiceFilters = {
@@ -173,6 +186,7 @@ export type InvoiceFilters = {
   memo_no?: string;
   status?: InvoiceStatus | "";
   order_status?: OrderStatus | "";
+  channel?: Channel | "";
   has_due?: boolean;
   date_from?: string;
   date_to?: string;
@@ -202,7 +216,9 @@ export type MemoFieldChange =
         | "note"
         | "order_status"
         | "status"
-        | "cancel_reason";
+        | "cancel_reason"
+        | "assigned_to"
+        | "channel";
       old: string | null;
       new: string | null;
     };

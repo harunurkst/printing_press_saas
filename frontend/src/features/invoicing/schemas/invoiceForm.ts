@@ -5,6 +5,7 @@ import { amountField, isoDateField, mobileField, positiveQuantityField } from "@
 import type { ServerFieldMap } from "@/lib/forms";
 
 import {
+  CHANNELS,
   PAYMENT_METHODS,
   type InvoiceCreateInput,
   type InvoiceDetail,
@@ -68,6 +69,8 @@ export const makeInvoiceFormSchema = (previousDueCents: bigint) =>
       advance: optionalAmount,
       advanceMethod: z.enum(PAYMENT_METHODS),
       note: z.string().max(2000),
+      assignedTo: z.string().trim().max(100),
+      channel: z.union([z.literal(""), z.enum(CHANNELS)]),
     })
     .superRefine((v, ctx) => {
       for (const field of ["deliveryDate", "paymentDueDate"] as const) {
@@ -110,6 +113,7 @@ export const INVOICE_SERVER_FIELDS: ServerFieldMap = {
   "items.*.unit_price": "items.*.unitPrice",
   "items.*.line_total": "items.*.amount",
   delivery_date: "deliveryDate",
+  assigned_to: "assignedTo",
   payment_due_date: "paymentDueDate",
   advance_amount: "advance",
   advance_method: "advanceMethod",
@@ -140,6 +144,8 @@ export function toCreateInput(v: InvoiceFormValues): InvoiceCreateInput {
     items: itemsToApi(v.items),
     discount: orZero(v.discount),
     note: v.note,
+    assigned_to: v.assignedTo,
+    channel: v.channel,
     advance_amount: orZero(v.advance),
     advance_method: v.advanceMethod,
   };
@@ -152,6 +158,8 @@ export function toUpdateInput(v: InvoiceFormValues): InvoiceUpdateInput {
     items: itemsToApi(v.items),
     discount: orZero(v.discount),
     note: v.note,
+    assigned_to: v.assignedTo,
+    channel: v.channel,
   };
 }
 
@@ -181,5 +189,7 @@ export function fromInvoice(invoice: InvoiceDetail): InvoiceFormValues {
     advance: "",
     advanceMethod: "cash",
     note: invoice.note,
+    assignedTo: invoice.assigned_to,
+    channel: invoice.channel,
   };
 }

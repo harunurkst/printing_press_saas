@@ -1,4 +1,5 @@
-// Every role the backend knows (core.models.Role). Labels live under `dashboard.roles`.
-export const ROLES = ["owner", "manager", "accountant", "storekeeper", "staff"] as const;
+// Roles belong to each press and are edited in the app. The ones a new press starts with carry
+// a `key`, so their names can be translated (`dashboard.roles`) until someone renames them.
+export type DefaultRoleKey = "owner" | "manager" | "accountant" | "storekeeper" | "staff";
 
-export type Role = (typeof ROLES)[number];
+export type RoleRef = { id: number; name: string; key: DefaultRoleKey | "" };
