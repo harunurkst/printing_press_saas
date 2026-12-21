@@ -115,7 +115,7 @@ export const DASHBOARD_NAV: readonly DashboardNavGroup[] = [
  * Features not shown to clients yet: no sidebar group and no dashboard button. Their pages still
  * open by URL. To show them again, empty this list.
  */
-const HIDDEN_GROUPS: readonly string[] = ["accounts", "store"];
+const HIDDEN_GROUPS: readonly string[] = ["store"];
 
 /** Whether a link leads to a hidden feature. */
 export function isHidden(href: string): boolean {
