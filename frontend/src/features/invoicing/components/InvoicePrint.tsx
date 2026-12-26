@@ -36,7 +36,7 @@ export default function InvoicePrint() {
 
   return (
     <div className="bg-muted/40 min-h-svh print:min-h-0 print:bg-background">
-      <div className="mx-auto flex max-w-[210mm] items-center justify-between gap-2 p-4 print:hidden">
+      <div className="mx-auto flex max-w-[148mm] items-center justify-between gap-2 p-4 print:hidden">
         <Button variant="ghost" asChild>
           <Link href={invoiceHref(inv.id)}>
             <ArrowLeft />

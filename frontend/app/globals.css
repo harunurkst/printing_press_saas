@@ -393,10 +393,10 @@
   }
 }
 
-/* The memo is laid out for this paper and margin (InvoicePrint). */
+/* The memo is laid out for this paper and margin (MemoSheet). */
 @page {
-  size: A4;
-  margin: 10mm;
+  size: A5;
+  margin: 7mm;
 }
 
 /* Paper is white; the screen's tinted background would print as a grey wash. */

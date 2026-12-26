@@ -63,7 +63,7 @@ export default function MemoCopiesPrint() {
 
   return (
     <div className="bg-muted/40 min-h-svh print:min-h-0 print:bg-background">
-      <div className="mx-auto max-w-[210mm] space-y-2 p-4 print:hidden">
+      <div className="mx-auto max-w-[148mm] space-y-2 p-4 print:hidden">
         <div className="flex items-center justify-between gap-2">
           {back}
           <div className="flex items-center gap-2">
