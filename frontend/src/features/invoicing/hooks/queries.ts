@@ -22,6 +22,8 @@ export const invoicingKeys = {
   // Under invoices(), so every saved change refreshes it.
   history: (id: number, page: number) =>
     [...invoicingKeys.invoices(), "history", id, page] as const,
+  // Under invoices(), so a memo changed in another tab is not downloaded stale.
+  copies: (from: string, to: string) => [...invoicingKeys.invoices(), "copies", from, to] as const,
   customers: () => [...invoicingKeys.all, "customers"] as const,
   customerList: (params: object) => [...invoicingKeys.customers(), "list", params] as const,
   customer: (id: number) => [...invoicingKeys.customers(), "detail", id] as const,
@@ -52,6 +54,14 @@ export function useInvoice(id: number | null) {
     queryKey: invoicingKeys.invoice(id ?? 0),
     queryFn: () => api.getInvoice(id ?? 0),
     enabled: id !== null,
+  });
+}
+
+export function useMemoCopies(from: string, to: string, enabled: boolean) {
+  return useQuery({
+    queryKey: invoicingKeys.copies(from, to),
+    queryFn: () => api.listMemoCopies(from, to),
+    enabled,
   });
 }
 

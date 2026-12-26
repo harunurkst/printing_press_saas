@@ -104,6 +104,12 @@ REST_FRAMEWORK = {
     "COERCE_DECIMAL_TO_STRING": True,
 }
 
+# Email: the backup address code and the daily export. Without EMAIL_URL, mail is printed to
+# the console. Any SMTP service works; with Mailgun (write the login's @ as %40):
+# smtp+tls://postmaster%40mg.example.com:password@smtp.mailgun.org:587
+vars().update(env.email("EMAIL_URL", default="consolemail://"))
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="webmaster@localhost")
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

@@ -273,6 +273,23 @@ Endpoints: `GET /reports/summary/?date_from&date_to` (defaults to current month)
 **Phase 5 — Reports & release**
 - Due report, stock report, owner dashboard.
 - Production settings, Docker image, deploy, backups.
+- **Owner's own copies** (built 2026-12-26, ahead of the rest of this phase; decision 8):
+  - *Memo download:* `GET /invoices/copies/?date_from&date_to` (both required, at most 366 days)
+    returns the range's memos in full, oldest first, paginated. The screen `/print/invoices/`
+    shows them one per page and the browser's print window saves them as one PDF, the same way
+    a single memo is saved. No PDF library.
+  - *Daily backup email:* `manage.py send_daily_exports` (cron, `deploy/send-daily-exports.sh`)
+    mails each active press a zip of CSV files with all of its own data: memos, memo lines,
+    payments, customers, stock items, stock movements, expenses and other income
+    (`core/exports.py`). It goes only to the press's `backup_email`, and only after the code
+    mailed to that address was typed in (`GET|POST /backup-email/`, `POST /backup-email/confirm/`).
+    The owner can switch it off and on again without losing the confirmed address
+    (`POST /backup-email/enabled/`); saving another address asks for a new code.
+    Mail is sent through `EMAIL_URL` (SMTP; Mailgun in production); without it, mail is printed
+    to the console.
+  - Both need the permission `data.export`, which only Owner has by default.
+  - These are copies to read. The system itself is restored from the database backup
+    (`deploy/backup.sh`).
 
 ## 9. Decisions (answered 2026-12-13)
 
@@ -288,3 +305,6 @@ Endpoints: `GET /reports/summary/?date_from&date_to` (defaults to current month)
 7. **Basic accounting** added (2026-12-13): income vs expense, simple bookkeeping, no double-entry.
    Stock purchases are entered manually as expenses. Other income: yes. Daily cash book: not now.
    Salaries: an expense category (no payroll link).
+8. **Owner's own copies of the data** (2026-12-26): a memo PDF download for any dates, and a daily
+   email of everything as spreadsheet files. An owner only ever gets their own press's data; the
+   whole-database backup stays with the platform admin.

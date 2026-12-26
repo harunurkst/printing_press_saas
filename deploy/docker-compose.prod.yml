@@ -32,6 +32,9 @@ services:
       CSRF_TRUSTED_ORIGINS: https://${DOMAIN}
       # Caddy redirects http -> https before requests reach Django.
       SECURE_SSL_REDIRECT: "False"
+      # Outgoing mail (backup email code, daily export). Unset: mail is only written to the log.
+      EMAIL_URL: ${EMAIL_URL:-consolemail://}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-webmaster@localhost}
 
   caddy:
     image: caddy:2-alpine

@@ -18,8 +18,22 @@ class Organization(models.Model):
     proprietor = models.CharField(max_length=200, blank=True)
     email = models.EmailField(blank=True)
     facebook = models.CharField(max_length=200, blank=True)
+    # Where the daily export of the press's data is emailed. Nothing is sent until the code
+    # mailed to the address has been typed in (core.services).
+    backup_email = models.EmailField(blank=True)
+    backup_email_confirmed = models.BooleanField(default=False)
+    # The owner's switch: off pauses the daily email and keeps the confirmed address.
+    backup_email_enabled = models.BooleanField(default=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(backup_email_confirmed=False) | ~Q(backup_email=""),
+                name="organization_confirmed_backup_email_is_set",
+            )
+        ]
 
     def __str__(self) -> str:
         return self.name

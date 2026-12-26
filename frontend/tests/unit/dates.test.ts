@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, formatDateTime, monthRange, parseDate, todayInDhaka } from "@/lib/dates";
+import {
+  formatDate,
+  formatDateTime,
+  lastDays,
+  monthRange,
+  parseDate,
+  todayInDhaka,
+} from "@/lib/dates";
 
 describe("dates", () => {
   it("uses the Dhaka calendar day", () => {
@@ -11,6 +18,12 @@ describe("dates", () => {
   it("returns the first and last day of a month", () => {
     expect(monthRange("2026-02-10")).toEqual({ from: "2026-02-01", to: "2026-02-28" });
     expect(monthRange("2028-02-10")).toEqual({ from: "2028-02-01", to: "2028-02-29" });
+  });
+
+  it("counts back whole days, across months and years", () => {
+    expect(lastDays("2026-12-26", 7)).toEqual({ from: "2026-12-20", to: "2026-12-26" });
+    expect(lastDays("2027-01-03", 7)).toEqual({ from: "2026-12-28", to: "2027-01-03" });
+    expect(lastDays("2026-12-26", 1)).toEqual({ from: "2026-12-26", to: "2026-12-26" });
   });
 
   it("formats ISO dates for display", () => {

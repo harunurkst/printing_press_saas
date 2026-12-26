@@ -1,6 +1,11 @@
-"""Roles and who may hand them out. Every write to a role goes through these functions."""
+"""Roles and who may hand them out, and where a press's daily export is emailed.
 
+Every write to a role or to the backup address goes through these functions.
+"""
+
+from django.core.mail import send_mail
 from django.db import transaction
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 from core.exceptions import BusinessError
 from core.models import DefaultRole, Organization, Role, User
@@ -106,3 +111,67 @@ def delete_role(org: Organization, user: User, role_id: int) -> None:
     if role.users.exists():
         raise BusinessError("Give its users another role before deleting this one.")
     role.delete()
+
+
+def _backup_email_code(org: Organization, email: str) -> str:
+    """Six digits tied to this press and this address, so there is nothing to store or expire."""
+    digest = salted_hmac("core.backup-email", f"{org.pk}:{email}").hexdigest()
+    return f"{int(digest, 16) % 1_000_000:06d}"
+
+
+@transaction.atomic
+def set_backup_email(org: Organization, user: User, *, email: str) -> Organization:
+    """Set (or with "" switch off) the address of the daily export.
+
+    A new address is mailed a code and gets no export until `confirm_backup_email`: one
+    mistyped letter would otherwise send the press's customers and accounts to a stranger.
+    """
+    org = Organization.objects.select_for_update().get(pk=org.pk)
+    email = email.strip()
+    if email == org.backup_email and org.backup_email_confirmed:
+        return org
+    # A new address is a wish to receive the email, so the switch goes back on.
+    org.backup_email, org.backup_email_confirmed, org.backup_email_enabled = email, False, True
+    org.save(update_fields=["backup_email", "backup_email_confirmed", "backup_email_enabled"])
+    if email:
+        try:
+            send_mail(
+                f"{org.name}: confirm your backup email",
+                f"Your code is {_backup_email_code(org, email)}\n\n"
+                "Type it in Settings > Daily backup email to start receiving a copy of your "
+                "press's data every day.\n"
+                "সেটিংস > দৈনিক ব্যাকআপ ইমেইল-এ এই কোডটি লিখুন।\n\n"
+                "If you did not ask for this, ignore this email.",
+                None,
+                [email],
+            )
+        except OSError:  # includes smtplib's errors; raising undoes the save above
+            raise BusinessError(
+                "The email could not be sent. Check the address and try again.", field="email"
+            ) from None
+    return org
+
+
+@transaction.atomic
+def confirm_backup_email(org: Organization, user: User, *, code: str) -> Organization:
+    org = Organization.objects.select_for_update().get(pk=org.pk)
+    if not org.backup_email:
+        raise BusinessError("Enter the backup email address first.", field="code")
+    if not constant_time_compare(code.strip(), _backup_email_code(org, org.backup_email)):
+        raise BusinessError(
+            "This code is not right. Check the email and type it again.", field="code"
+        )
+    org.backup_email_confirmed = True
+    org.save(update_fields=["backup_email_confirmed"])
+    return org
+
+
+@transaction.atomic
+def set_backup_email_enabled(org: Organization, user: User, *, enabled: bool) -> Organization:
+    """Pause or resume the daily export; the confirmed address stays as it is."""
+    org = Organization.objects.select_for_update().get(pk=org.pk)
+    if not org.backup_email_confirmed:
+        raise BusinessError("Confirm the backup email address first.", field="enabled")
+    org.backup_email_enabled = enabled
+    org.save(update_fields=["backup_email_enabled"])
+    return org

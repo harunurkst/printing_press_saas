@@ -38,6 +38,12 @@ export function monthRange(isoDate: string): { from: string; to: string } {
   return { from: `${year}-${mm}-01`, to: `${year}-${mm}-${String(lastDay).padStart(2, "0")}` };
 }
 
+/** The `days` days ending on `isoDate`: 7 days ending on the 26th start on the 20th. */
+export function lastDays(isoDate: string, days: number): { from: string; to: string } {
+  const start = new Date(Date.parse(`${isoDate}T00:00:00Z`) - (days - 1) * 86_400_000);
+  return { from: start.toISOString().slice(0, 10), to: isoDate };
+}
+
 /** A real calendar day written "YYYY-MM-DD". */
 export function isIsoDate(text: string): boolean {
   const time = /^\d{4}-\d{2}-\d{2}$/.test(text) ? Date.parse(`${text}T00:00:00Z`) : NaN;

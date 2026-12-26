@@ -279,7 +279,8 @@
       "allOrderStatuses": "All orders",
       "deliverBy": "Deliver by {date}",
       "assigned": "Assigned: {name}",
-      "allChannels": "All"
+      "allChannels": "All",
+      "download": "Download memos"
     },
     "form": {
       "newTitle": "New memo",
@@ -523,6 +524,32 @@
       "none": "Not set",
       "online": "Online",
       "offline": "Offline"
+    },
+    "download": {
+      "title": "Download memos (PDF)",
+      "description": "Choose the dates. The memos open ready to save on this computer as one PDF file.",
+      "presets": {
+        "today": "Today",
+        "week": "Last 7 days",
+        "month": "This month"
+      },
+      "from": "From",
+      "to": "To",
+      "badRange": "Enter both dates, with the first date on or before the last.",
+      "cancel": "Cancel",
+      "submit": "Open memos"
+    },
+    "copies": {
+      "title": "Download memos",
+      "back": "Back to memos",
+      "save": "Save as PDF",
+      "summary": "{count} memos, {from} to {to}.",
+      "hint": "Press Save as PDF, then choose \"Save as PDF\" as the printer in the window that opens.",
+      "empty": "No memos in these dates",
+      "emptyHint": "Go back and choose other dates.",
+      "noDates": "Choose the dates first",
+      "noDatesHint": "Go back to Memos and press Download memos.",
+      "fileName": "Memos {from} to {to}"
     }
   },
   "finance": {
@@ -641,6 +668,30 @@
       "proprietor": "Director / proprietor",
       "email": "Email",
       "facebook": "Facebook page"
+    },
+    "backup": {
+      "title": "Daily backup email",
+      "description": "Every day a copy of all your press's data (memos, payments, customers, stock, expenses and other income) is emailed here as files that open in Excel.",
+      "email": "Email address",
+      "emailHint": "To change the address, type the new one and save; we email it a new code. Leave empty to remove it.",
+      "save": "Save",
+      "on": "On",
+      "waiting": "Waiting for code",
+      "off": "Off",
+      "sendingTo": "A copy is sent to {email} every day.",
+      "offHint": "No daily copy is being sent.",
+      "codeSent": "We emailed a code to {email}",
+      "stopped": "Daily backup email stopped",
+      "code": "Code from the email",
+      "codeHint": "We emailed a 6-digit code to {email}. Type it here to start the daily email.",
+      "confirm": "Confirm",
+      "resend": "Send the code again",
+      "confirmed": "Confirmed. A copy will be emailed every day.",
+      "paused": "The daily email is switched off. Your address {email} is kept.",
+      "turnOff": "Turn off",
+      "turnOn": "Turn on",
+      "turnedOff": "Daily backup email turned off",
+      "turnedOn": "Daily backup email turned on"
     }
   },
   "users": {
@@ -708,7 +759,8 @@
         "finance_void": "Void expenses and income",
         "reports_view": "See reports and totals",
         "stock_view": "See stock",
-        "stock_edit": "Change stock"
+        "stock_edit": "Change stock",
+        "data_export": "Download memos and set the backup email"
       }
     }
   },

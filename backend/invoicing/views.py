@@ -8,6 +8,7 @@ from invoicing.filters import CustomerFilter, InvoiceFilter
 from invoicing.models import Customer, Invoice, InvoiceChange, Section
 from invoicing.serializers import (
     CancelSerializer,
+    CopiesQuerySerializer,
     CustomerDetailSerializer,
     CustomerSerializer,
     InvoiceChangeSerializer,
@@ -92,6 +93,7 @@ class InvoiceViewSet(TenantViewSet, mixins.ListModelMixin, mixins.RetrieveModelM
         "cancel": "invoice.cancel",
         "order_status": "invoice.status",
         "history": "invoice.history",
+        "copies": "data.export",
     }
 
     def get_queryset(self):
@@ -140,6 +142,18 @@ class InvoiceViewSet(TenantViewSet, mixins.ListModelMixin, mixins.RetrieveModelM
         ).select_related("created_by")
         page = self.paginate_queryset(changes)
         return self.get_paginated_response(InvoiceChangeSerializer(page, many=True).data)
+
+    @action(detail=False)
+    def copies(self, request):
+        """Every memo dated in a range, in full and oldest first, to save as one PDF."""
+        query = CopiesQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        dates = (query.validated_data["date_from"], query.validated_data["date_to"])
+        memos = self.get_queryset().filter(date__range=dates).order_by("date", "memo_no")
+        # The single-memo serializer, queries per memo and all: a copy must show exactly the
+        # figures its own print does (previous dues are derived per memo). Pages keep it bounded.
+        page = self.paginate_queryset(memos)
+        return self.get_paginated_response(InvoiceDetailSerializer(page, many=True).data)
 
     @action(detail=False)
     def reminders(self, request):

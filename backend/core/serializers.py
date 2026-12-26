@@ -127,3 +127,25 @@ class UserSerializer(serializers.ModelSerializer):
         if password:
             instance.set_password(password)
         return super().update(instance, validated_data)
+
+
+class BackupEmailSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(source="backup_email", read_only=True)
+    confirmed = serializers.BooleanField(source="backup_email_confirmed", read_only=True)
+    enabled = serializers.BooleanField(source="backup_email_enabled", read_only=True)
+
+    class Meta:
+        model = Organization
+        fields = ["email", "confirmed", "enabled"]
+
+
+class BackupEmailInputSerializer(serializers.Serializer):
+    email = serializers.EmailField(allow_blank=True, max_length=254)  # "" switches it off
+
+
+class BackupEmailCodeSerializer(serializers.Serializer):
+    code = serializers.CharField(max_length=10)
+
+
+class BackupEmailEnabledSerializer(serializers.Serializer):
+    enabled = serializers.BooleanField()
