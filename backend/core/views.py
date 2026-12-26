@@ -3,6 +3,7 @@ from django.db.models import Count
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -13,6 +14,10 @@ from core import services
 from core.models import Organization, Role, User
 from core.permissions import ActionPermission, IsTenantUser, has_perm, is_tenant_user
 from core.serializers import (
+    BackupEmailCodeSerializer,
+    BackupEmailEnabledSerializer,
+    BackupEmailInputSerializer,
+    BackupEmailSerializer,
     LoginSerializer,
     MeSerializer,
     OrganizationSerializer,
@@ -110,6 +115,37 @@ class OrganizationView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
+
+
+class BackupEmailViewSet(TenantViewSet):
+    """Where the press's daily export is emailed. Own press only: there is no id anywhere."""
+
+    required_permissions = {
+        action: "data.export" for action in ("list", "create", "confirm", "enabled")
+    }
+
+    def list(self, request):
+        return Response(BackupEmailSerializer(self.org).data)
+
+    def create(self, request):
+        data = BackupEmailInputSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        org = services.set_backup_email(self.org, request.user, **data.validated_data)
+        return Response(BackupEmailSerializer(org).data)
+
+    @action(detail=False, methods=["post"])
+    def confirm(self, request):
+        data = BackupEmailCodeSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        org = services.confirm_backup_email(self.org, request.user, **data.validated_data)
+        return Response(BackupEmailSerializer(org).data)
+
+    @action(detail=False, methods=["post"])
+    def enabled(self, request):
+        data = BackupEmailEnabledSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        org = services.set_backup_email_enabled(self.org, request.user, **data.validated_data)
+        return Response(BackupEmailSerializer(org).data)
 
 
 class RoleViewSet(

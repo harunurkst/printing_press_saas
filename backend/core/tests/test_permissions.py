@@ -35,6 +35,9 @@ def test_owner_has_every_permission():
         (DefaultRole.ACCOUNTANT, "stock.edit", False),
         (DefaultRole.STAFF, "stock.view", True),
         (DefaultRole.STAFF, "stock.edit", False),
+        (DefaultRole.OWNER, "data.export", True),
+        (DefaultRole.MANAGER, "data.export", False),
+        (DefaultRole.ACCOUNTANT, "data.export", False),
     ],
 )
 def test_has_perm_matrix(make_user, role, perm, expected):

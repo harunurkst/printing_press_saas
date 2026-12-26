@@ -164,6 +164,23 @@ class ReminderQuerySerializer(serializers.Serializer):
     no_date = serializers.BooleanField(default=False)
 
 
+class CopiesQuerySerializer(serializers.Serializer):
+    MAX_DAYS = 366
+
+    date_from = serializers.DateField()
+    date_to = serializers.DateField()
+
+    def validate(self, attrs):
+        days = (attrs["date_to"] - attrs["date_from"]).days
+        if days < 0:
+            raise serializers.ValidationError({"date_to": ["End date must be after start date."]})
+        if days >= self.MAX_DAYS:
+            raise serializers.ValidationError(
+                {"date_to": [f"Choose at most {self.MAX_DAYS} days."]}
+            )
+        return attrs
+
+
 class InvoiceItemSerializer(serializers.ModelSerializer):
     section = serializers.SerializerMethodField()
 

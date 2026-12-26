@@ -2,6 +2,7 @@
 
 import {
   CreditCard,
+  Download,
   FilePlus2,
   Loader2,
   Printer,
@@ -69,6 +70,7 @@ import {
 } from "../types";
 
 import ChannelBadge from "./ChannelBadge";
+import DownloadMemosDialog from "./DownloadMemosDialog";
 import Highlight from "./Highlight";
 import PaymentDialog from "./PaymentDialog";
 import OrderStatusBadge from "./OrderStatusBadge";
@@ -108,6 +110,7 @@ export default function InvoiceList() {
   const pendingEnter = useRef<string | null>(filters.open ? filters.q.trim() : null);
   const debouncedSearch = useDebounce(search, 250);
   const [paying, setPaying] = useState<InvoiceListItem | null>(null);
+  const [downloading, setDownloading] = useState(false);
   const sections = useSections();
   const searchRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLTableSectionElement>(null);
@@ -212,15 +215,23 @@ export default function InvoiceList() {
         title={t("title")}
         description={t("description")}
         actions={
-          <Can permission={PERMISSIONS.INVOICE_CREATE}>
-            <Button asChild>
-              <Link href="/dashboard/invoices/new">
-                <FilePlus2 />
-                {t("new")}
-                <kbd className="bg-primary-foreground/20 ml-1 rounded px-1.5 text-[10px]">F2</kbd>
-              </Link>
-            </Button>
-          </Can>
+          <>
+            <Can permission={PERMISSIONS.DATA_EXPORT}>
+              <Button variant="outline" onClick={() => setDownloading(true)}>
+                <Download />
+                {t("download")}
+              </Button>
+            </Can>
+            <Can permission={PERMISSIONS.INVOICE_CREATE}>
+              <Button asChild>
+                <Link href="/dashboard/invoices/new">
+                  <FilePlus2 />
+                  {t("new")}
+                  <kbd className="bg-primary-foreground/20 ml-1 rounded px-1.5 text-[10px]">F2</kbd>
+                </Link>
+              </Button>
+            </Can>
+          </>
         }
       />
 
@@ -584,6 +595,8 @@ export default function InvoiceList() {
           </>
         )}
       </Card>
+
+      {downloading && <DownloadMemosDialog open onOpenChange={setDownloading} />}
 
       {paying && (
         <PaymentDialog

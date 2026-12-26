@@ -66,5 +66,9 @@ use threads to check memo numbering and overpayment races).
 - `GET /auth/me/` also carries the press (`organization`: name, address, phone, tagline, proprietor, email, facebook)
   printed on memos;
   `PATCH /organization/` edits it (own press only, no id; needs `settings.manage`).
+- `data.export` (Owner only by default) gates the owner's own copies: `GET /invoices/copies/`
+  (a date range's memos in full, saved as one PDF from `/print/invoices/`) and the daily export
+  email (`/backup-email/`, `core/exports.py`, `manage.py send_daily_exports` from cron).
+  Details in `docs/PLAN.md` §8, Phase 5.
 - Money/quantities are JSON strings (`"700.00"`). Business errors come back as 400
   `{"field": ["message"]}` or `{"detail": "message"}`.

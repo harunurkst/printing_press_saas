@@ -31,6 +31,19 @@ export function getInvoice(id: number): Promise<InvoiceDetail> {
   return axios.get(`/invoices/${id}/`);
 }
 
+/** Every memo dated in the range, in full and oldest first. The server sends 50 at a time. */
+export async function listMemoCopies(from: string, to: string): Promise<InvoiceDetail[]> {
+  const memos: InvoiceDetail[] = [];
+  for (let page = 1; ; page += 1) {
+    const data = await axios.get<Paginated<InvoiceDetail>, Paginated<InvoiceDetail>>(
+      "/invoices/copies/",
+      { params: { date_from: from, date_to: to, page } },
+    );
+    memos.push(...data.results);
+    if (!data.next) return memos;
+  }
+}
+
 export function listInvoiceHistory(id: number, page: number): Promise<Paginated<MemoChange>> {
   return axios.get(`/invoices/${id}/history/`, { params: { page } });
 }

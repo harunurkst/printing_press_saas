@@ -6,7 +6,10 @@ import PageHeader from "@/components/layout/PageHeader";
 import { useSaveCategory, useCategories } from "@/features/finance/hooks/queries";
 import type { EntryKind } from "@/features/finance/types";
 import { useSaveSection, useSections } from "@/features/invoicing/hooks/queries";
+import Can from "@/features/rbac/components/Can";
+import { PERMISSIONS } from "@/lib/rbac/permissions";
 
+import BackupEmailCard from "./BackupEmailCard";
 import NameListEditor from "./NameListEditor";
 import PressDetailsCard from "./PressDetailsCard";
 
@@ -48,8 +51,11 @@ export default function SettingsView() {
         <CategoriesEditor kind="expense" />
         <CategoriesEditor kind="income" />
       </div>
-      <div className="mt-4 max-w-4xl">
+      <div className="mt-4 max-w-4xl space-y-4">
         <PressDetailsCard />
+        <Can permission={PERMISSIONS.DATA_EXPORT}>
+          <BackupEmailCard />
+        </Can>
       </div>
     </>
   );
