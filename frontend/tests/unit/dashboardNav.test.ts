@@ -3,14 +3,19 @@ import { describe, expect, it } from "vitest";
 import { getNavFor, isHidden } from "@/components/layout/dashboard-nav";
 import { PERMISSIONS } from "@/lib/rbac/permissions";
 
-describe("hidden features", () => {
-  it("leaves the store out of the sidebar, even for the owner", () => {
+describe("dashboard nav", () => {
+  it("shows every group to the owner, the store included", () => {
     const groups = getNavFor(new Set(Object.values(PERMISSIONS))).map((g) => g.key);
-    expect(groups).toEqual(["overview", "sales", "accounts", "admin"]);
+    expect(groups).toEqual(["overview", "sales", "accounts", "store", "admin"]);
   });
 
-  it("knows which dashboard links lead to a hidden feature", () => {
-    expect(isHidden("/dashboard/stock")).toBe(true);
-    expect(["/dashboard/invoices/new", "/dashboard/expenses"].some(isHidden)).toBe(false);
+  it("shows the store to someone who may only see stock", () => {
+    const groups = getNavFor(new Set([PERMISSIONS.STOCK_VIEW])).map((g) => g.key);
+    expect(groups).toEqual(["overview", "store"]);
+  });
+
+  it("hides no feature", () => {
+    const links = ["/dashboard/stock", "/dashboard/invoices/new", "/dashboard/expenses"];
+    expect(links.some(isHidden)).toBe(false);
   });
 });
