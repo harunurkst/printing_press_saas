@@ -285,7 +285,8 @@ Endpoints: `GET /reports/summary/?date_from&date_to` (defaults to current month)
     mailed to that address was typed in (`GET|POST /backup-email/`, `POST /backup-email/confirm/`).
     The owner can switch it off and on again without losing the confirmed address
     (`POST /backup-email/enabled/`); saving another address asks for a new code.
-    Mail is sent through `EMAIL_URL` (SMTP); without it, mail is printed to the console.
+    Mail is sent through `EMAIL_URL` (SMTP; Mailgun in production); without it, mail is printed
+    to the console.
   - Both need the permission `data.export`, which only Owner has by default.
   - These are copies to read. The system itself is restored from the database backup
     (`deploy/backup.sh`).
