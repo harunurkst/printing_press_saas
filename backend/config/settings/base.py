@@ -104,10 +104,18 @@ REST_FRAMEWORK = {
     "COERCE_DECIMAL_TO_STRING": True,
 }
 
-# Email: the backup address code and the daily export. Without EMAIL_URL, mail is printed to
-# the console. Any SMTP service works; with Mailgun (write the login's @ as %40):
-# smtp+tls://postmaster%40mg.example.com:password@smtp.mailgun.org:587
-vars().update(env.email("EMAIL_URL", default="consolemail://"))
+# Email: the backup address code and the daily export. Sent through Mailgun's HTTP API with
+# the same variables as our other projects; without MAILGUN_API_KEY, mail is printed to the
+# console.
+MAILGUN_API_KEY = env("MAILGUN_API_KEY", default="")
+if MAILGUN_API_KEY:
+    EMAIL_BACKEND = "anymail.backends.mailgun.EmailBackend"
+    ANYMAIL = {
+        "MAILGUN_API_KEY": MAILGUN_API_KEY,
+        "MAILGUN_SENDER_DOMAIN": env("MAILGUN_DOMAIN"),
+    }
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="webmaster@localhost")
 
 LOGGING = {
