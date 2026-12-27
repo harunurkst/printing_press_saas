@@ -278,10 +278,15 @@ Endpoints: `GET /reports/summary/?date_from&date_to` (defaults to current month)
     returns the range's memos in full, oldest first, paginated. The screen `/print/invoices/`
     shows them one per page and the browser's print window saves them as one PDF, the same way
     a single memo is saved. No PDF library.
-  - *Daily backup email:* `manage.py send_daily_exports` (cron, `deploy/send-daily-exports.sh`)
-    mails each active press a zip of CSV files with all of its own data: memos, memo lines,
-    payments, customers, stock items, stock movements, expenses and other income
-    (`core/exports.py`). It goes only to the press's `backup_email`, and only after the code
+  - *Backup email:* `manage.py send_daily_exports` (cron once a day, `deploy/send-daily-exports.sh`)
+    mails each active press a zip of CSV files with its own data for one period only: memos,
+    memo lines, payments, customers, stock items, stock movements, expenses and other income
+    (`core/exports.py`). The owner picks the period (`POST /backup-email/frequency/`):
+    *daily* (default) sends that day's data every day; *weekly* sends the seven days up to
+    Thursday, on Thursday (`WEEKLY_SEND_DAY`). A period's data is every row dated in it or
+    entered or changed in it (`updated_at`), so a payment on an old memo or a cancellation
+    shows up on the day it happened and nothing is repeated; the owner keeps every email.
+    It goes only to the press's `backup_email`, and only after the code
     mailed to that address was typed in (`GET|POST /backup-email/`, `POST /backup-email/confirm/`).
     The owner can switch it off and on again without losing the confirmed address
     (`POST /backup-email/enabled/`); saving another address asks for a new code.

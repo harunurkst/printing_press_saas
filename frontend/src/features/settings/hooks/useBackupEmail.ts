@@ -27,3 +27,7 @@ export function useConfirmBackupEmail() {
 export function useSetBackupEmailEnabled() {
   return useMutation({ mutationFn: api.setBackupEmailEnabled, onSuccess: useStoreBackupEmail() });
 }
+
+export function useSetBackupEmailFrequency() {
+  return useMutation({ mutationFn: api.setBackupEmailFrequency, onSuccess: useStoreBackupEmail() });
+}

@@ -1,18 +1,21 @@
-"""A press's whole data as spreadsheet files, and the daily email that carries them.
+"""A press's data for one day or one week as spreadsheet files, and the email that carries them.
 
 A copy for the owner to read if the server is ever lost; it is not what the system is
-restored from (that is the database backup, deploy/backup.sh).
+restored from (that is the database backup, deploy/backup.sh). Each email holds only its own
+period, so together the emails hold everything without repeating it.
 """
 
 import csv
+import datetime
 import io
 import zipfile
 from collections.abc import Iterable
 
 from django.core.mail import EmailMessage
+from django.db.models import Q
 from django.utils import timezone
 
-from core.models import Organization
+from core.models import BackupFrequency, Organization
 from finance.models import Entry
 from inventory.models import StockItem, StockMovement
 from invoicing.models import Customer, Invoice, InvoiceItem, Payment
@@ -21,6 +24,30 @@ from invoicing.models import Customer, Invoice, InvoiceItem, Payment
 MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024
 
 Table = tuple[list[str], Iterable[list]]
+
+# The weekly email goes out on Thursday, the last working day of a Bangladeshi week.
+WEEKLY_SEND_DAY = 3  # Monday is 0
+
+
+def backup_period(
+    frequency: str, today: datetime.date
+) -> tuple[datetime.date, datetime.date] | None:
+    """The days today's email covers, or None when this press gets no email today."""
+    if frequency == BackupFrequency.WEEKLY:
+        if today.weekday() != WEEKLY_SEND_DAY:
+            return None
+        return today - datetime.timedelta(days=6), today
+    return today, today
+
+
+def _in_period(start: datetime.date, end: datetime.date, dated: str = "") -> Q:
+    """Rows dated in the period, or entered or changed in it.
+
+    The second part catches a memo cancelled today or an entry typed in late for last
+    month: it is the day's work even though its own date is older.
+    """
+    changed = Q(updated_at__date__range=(start, end))
+    return changed | Q(**{f"{dated}__range": (start, end)}) if dated else changed
 
 
 class ExportTooLarge(Exception):
@@ -42,7 +69,7 @@ def _local(moment) -> str:
     return timezone.localtime(moment).strftime("%Y-%m-%d %H:%M") if moment else ""
 
 
-def _memos(org: Organization) -> Table:
+def _memos(org: Organization, start: datetime.date, end: datetime.date) -> Table:
     header = [
         "memo_no",
         "date",
@@ -63,7 +90,11 @@ def _memos(org: Organization) -> Table:
         "note",
         "cancel_reason",
     ]
-    memos = Invoice.objects.with_balance().filter(organization=org).order_by("memo_no")
+    memos = (
+        Invoice.objects.with_balance()
+        .filter(_in_period(start, end, "date"), organization=org)
+        .order_by("memo_no")
+    )
     rows = (
         [
             m.memo_no,
@@ -91,7 +122,7 @@ def _memos(org: Organization) -> Table:
     return header, rows
 
 
-def _memo_items(org: Organization) -> Table:
+def _memo_items(org: Organization, start: datetime.date, end: datetime.date) -> Table:
     header = [
         "memo_no",
         "line",
@@ -103,7 +134,11 @@ def _memo_items(org: Organization) -> Table:
         "amount",
     ]
     items = (
-        InvoiceItem.objects.filter(invoice__organization=org)
+        InvoiceItem.objects.filter(
+            invoice__in=Invoice.objects.filter(
+                _in_period(start, end, "date"), organization=org
+            ).values("pk")
+        )
         .order_by("invoice__memo_no", "position")
         .values_list(
             "invoice__memo_no",
@@ -123,7 +158,7 @@ def _memo_items(org: Organization) -> Table:
     return header, rows
 
 
-def _payments(org: Organization) -> Table:
+def _payments(org: Organization, start: datetime.date, end: datetime.date) -> Table:
     header = [
         "memo_no",
         "kind",
@@ -135,7 +170,7 @@ def _payments(org: Organization) -> Table:
         "received_by",
     ]
     payments = (
-        Payment.objects.filter(organization=org)
+        Payment.objects.filter(_in_period(start, end, "paid_at__date"), organization=org)
         .order_by("paid_at", "id")
         .values_list(
             "invoice__memo_no",
@@ -155,8 +190,10 @@ def _payments(org: Organization) -> Table:
     return header, rows
 
 
-def _customers(org: Organization) -> Table:
-    customers = Customer.objects.filter(organization=org).values_list("mobile", "name", "address")
+def _customers(org: Organization, start: datetime.date, end: datetime.date) -> Table:
+    customers = Customer.objects.filter(_in_period(start, end), organization=org).values_list(
+        "mobile", "name", "address"
+    )
     rows = (
         [_mobile(mobile), _text(name), _text(address)]
         for mobile, name, address in customers.iterator()
@@ -164,8 +201,11 @@ def _customers(org: Organization) -> Table:
     return ["mobile", "name", "address"], rows
 
 
-def _stock_items(org: Organization) -> Table:
-    items = StockItem.objects.with_on_hand().filter(organization=org)
+def _stock_items(org: Organization, start: datetime.date, end: datetime.date) -> Table:
+    moved = StockMovement.objects.filter(_in_period(start, end, "date"), organization=org)
+    items = StockItem.objects.with_on_hand().filter(
+        _in_period(start, end) | Q(pk__in=moved.values("item_id")), organization=org
+    )
     rows = (
         [_text(i.name), i.unit, i.reorder_level, f"{i.on_hand:.3f}", "yes" if i.is_active else "no"]  # type: ignore[attr-defined]
         for i in items.iterator()
@@ -173,9 +213,9 @@ def _stock_items(org: Organization) -> Table:
     return ["name", "unit", "reorder_level", "on_hand", "active"], rows
 
 
-def _stock_movements(org: Organization) -> Table:
+def _stock_movements(org: Organization, start: datetime.date, end: datetime.date) -> Table:
     movements = (
-        StockMovement.objects.filter(organization=org)
+        StockMovement.objects.filter(_in_period(start, end, "date"), organization=org)
         .order_by("date", "id")
         .values_list("date", "item__name", "type", "quantity", "unit_cost", "note")
     )
@@ -186,10 +226,10 @@ def _stock_movements(org: Organization) -> Table:
     return ["date", "item", "type", "quantity", "unit_cost", "note"], rows
 
 
-def _expenses_and_income(org: Organization) -> Table:
+def _expenses_and_income(org: Organization, start: datetime.date, end: datetime.date) -> Table:
     header = ["date", "kind", "category", "amount", "method", "note", "voided_at", "void_reason"]
     entries = (
-        Entry.objects.filter(organization=org)
+        Entry.objects.filter(_in_period(start, end, "date"), organization=org)
         .order_by("date", "id")
         .values_list(
             "date", "kind", "category__name", "amount", "method", "note", "voided_at", "void_reason"
@@ -213,12 +253,12 @@ TABLES = {
 }
 
 
-def build_export(org: Organization) -> bytes:
-    """A zip of CSV files holding everything this press has entered, and nobody else's."""
+def build_export(org: Organization, start: datetime.date, end: datetime.date) -> bytes:
+    """A zip of CSV files: what this press entered or changed from start to end, nobody else's."""
     archive = io.BytesIO()
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
         for name, table in TABLES.items():
-            header, rows = table(org)
+            header, rows = table(org, start, end)
             text = io.StringIO()
             writer = csv.writer(text)
             writer.writerow(header)
@@ -228,27 +268,36 @@ def build_export(org: Organization) -> bytes:
     return archive.getvalue()
 
 
-def send_daily_export(org: Organization) -> None:
-    """Email the press's export to its backup address (the caller checks it is confirmed)."""
-    today = timezone.localdate()
-    subject = f"{org.name}: daily backup {today:%d/%m/%Y}"
-    data = build_export(org)
+def send_export(org: Organization, start: datetime.date, end: datetime.date) -> None:
+    """Email the period's export to the backup address (the caller checks it is confirmed)."""
+    if start == end:
+        subject = f"{org.name}: daily backup {end:%d/%m/%Y}"
+        period, period_bn, filename = f"on {end:%d/%m/%Y}", f"{end:%d/%m/%Y} তারিখে", f"{end}"
+    else:
+        days = f"{start:%d/%m/%Y} to {end:%d/%m/%Y}"
+        subject = f"{org.name}: weekly backup {days}"
+        period = f"from {days}"
+        period_bn = f"{start:%d/%m/%Y} থেকে {end:%d/%m/%Y} পর্যন্ত"
+        filename = f"{start}-to-{end}"
+    data = build_export(org, start, end)
     if len(data) > MAX_ATTACHMENT_BYTES:
         EmailMessage(
             subject,
-            "Your data has grown too large to send by email, so today's backup is not "
-            "attached. Please contact support to set up another way to receive it.",
+            "This backup is too large to send by email, so it is not attached. "
+            "Please contact support to set up another way to receive it.",
             to=[org.backup_email],
         ).send()
         raise ExportTooLarge(f"{len(data)} bytes")
     message = EmailMessage(
         subject,
-        "Attached is a copy of everything your press has entered up to today: memos, "
-        "payments, customers, stock, expenses and other income. Open the files in Excel.\n"
-        "Keep this email; it holds your customers' names and mobile numbers, so do not "
-        "forward it.\n\n"
-        "সংযুক্ত ফাইলে আজ পর্যন্ত আপনার প্রেসের সব তথ্য আছে। ফাইলগুলো Excel-এ খুলুন।",
+        f"Attached is what your press entered or changed {period}: memos, payments, "
+        "customers, stock, expenses and other income. Open the files in Excel.\n"
+        "Each backup email holds only its own period, so keep all of them. It holds your "
+        "customers' names and mobile numbers, so do not forward it.\n\n"
+        f"সংযুক্ত ফাইলে {period_bn} আপনার প্রেসের নতুন ও বদলানো তথ্য আছে। "
+        "প্রতিটি ইমেইলে শুধু সেই সময়ের তথ্য থাকে, তাই সব ইমেইল রেখে দিন। "
+        "ফাইলগুলো Excel-এ খুলুন।",
         to=[org.backup_email],
     )
-    message.attach(f"backup-{today}.zip", data, "application/zip")
+    message.attach(f"backup-{filename}.zip", data, "application/zip")
     message.send()

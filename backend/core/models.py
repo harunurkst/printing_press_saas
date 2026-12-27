@@ -6,6 +6,13 @@ from django.db.models import Q
 from django.db.models.functions import Lower
 
 
+class BackupFrequency(models.TextChoices):
+    """How often the backup email goes out; each one holds only its own day or week."""
+
+    DAILY = "daily", "Daily"
+    WEEKLY = "weekly", "Weekly"
+
+
 class Organization(models.Model):
     """A tenant: one printing press."""
 
@@ -18,12 +25,15 @@ class Organization(models.Model):
     proprietor = models.CharField(max_length=200, blank=True)
     email = models.EmailField(blank=True)
     facebook = models.CharField(max_length=200, blank=True)
-    # Where the daily export of the press's data is emailed. Nothing is sent until the code
+    # Where the export of the press's data is emailed. Nothing is sent until the code
     # mailed to the address has been typed in (core.services).
     backup_email = models.EmailField(blank=True)
     backup_email_confirmed = models.BooleanField(default=False)
-    # The owner's switch: off pauses the daily email and keeps the confirmed address.
+    # The owner's switch: off pauses the email and keeps the confirmed address.
     backup_email_enabled = models.BooleanField(default=True)
+    backup_email_frequency = models.CharField(
+        max_length=10, choices=BackupFrequency.choices, default=BackupFrequency.DAILY
+    )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
