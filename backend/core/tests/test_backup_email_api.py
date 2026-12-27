@@ -34,6 +34,7 @@ def test_new_address_is_mailed_a_code_and_waits_for_it(api, owner):
         "email": "owner@example.com",
         "confirmed": False,
         "enabled": True,
+        "frequency": "daily",
     }
 
 

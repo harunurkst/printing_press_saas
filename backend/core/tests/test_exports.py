@@ -161,7 +161,8 @@ def test_text_that_excel_would_run_as_a_formula_stays_text(org, owner):
 @on(DAY)
 def test_summary_and_totals_match_the_reports_and_leave_out_cancelled_memos(org, owner):
     make_invoice(org, owner, total="700.00", advance="200")
-    cancelled = make_invoice(org, owner, total="300.00", advance="100")
+    # Another customer: an advance from the same customer would pay the older memo first.
+    cancelled = make_invoice(org, owner, total="300.00", advance="100", mobile="01898765432")
     invoicing.cancel_invoice(org, owner, cancelled.pk, reason="Wrong order")
     rent = CategoryFactory(organization=org, kind=EntryKind.EXPENSE, name="Rent")
     finance.record_entry(
