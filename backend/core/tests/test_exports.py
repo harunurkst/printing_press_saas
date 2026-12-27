@@ -1,7 +1,5 @@
-import csv
 import datetime
 import io
-import zipfile
 from decimal import Decimal
 
 import pytest
@@ -10,6 +8,7 @@ from django.core import mail
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.utils import timezone
+from openpyxl import load_workbook
 
 from core import exports
 from core.models import BackupFrequency, DefaultRole
@@ -38,12 +37,50 @@ def export_today(org) -> dict[str, list[dict]]:
     return tables(exports.build_export(org, today, today))
 
 
+def _plain(value):
+    """Excel numbers back to Decimal, and dates without a time back to dates."""
+    if isinstance(value, bool) or value is None:
+        return value
+    if isinstance(value, int | float):
+        return Decimal(str(value))
+    if isinstance(value, datetime.datetime) and value.time() == datetime.time():
+        return value.date()
+    return value
+
+
 def tables(data: bytes) -> dict[str, list[dict]]:
-    with zipfile.ZipFile(io.BytesIO(data)) as zf:
-        return {
-            name: list(csv.DictReader(io.StringIO(zf.read(name).decode("utf-8-sig"))))
-            for name in zf.namelist()
-        }
+    """Each data sheet's rows by column title; the summary is read by `summary_of`."""
+    book = load_workbook(io.BytesIO(data))
+    result = {}
+    for ws in book.worksheets[1:]:
+        header, *rows = list(ws.iter_rows(values_only=True))
+        result[ws.title] = [
+            dict(zip(header, map(_plain, row), strict=True))
+            for row in rows
+            if not str(row[0]).startswith(("Total", "Nothing in this period"))
+        ]
+    return result
+
+
+def summary_of(data: bytes) -> dict[str, Decimal]:
+    ws = load_workbook(io.BytesIO(data))["Summary"]
+    return {
+        row[0].strip(): _plain(row[2])
+        for row in ws.iter_rows(min_row=4, values_only=True)
+        if row[2] is not None
+    }
+
+
+SHEETS = [
+    "Memos",
+    "Memo items",
+    "Payments",
+    "Customers",
+    "Expenses",
+    "Other income",
+    "Stock items",
+    "Stock movements",
+]
 
 
 def confirm_backup_email(org, email="owner@example.com"):
@@ -71,29 +108,35 @@ def test_export_holds_every_kind_of_record_with_exact_money(org, owner):
 
     data = export_today(org)
 
-    assert set(data) == set(exports.TABLES)
-    (row,) = data["memos.csv"]
-    assert (row["memo_no"], row["date"], row["customer_name"]) == ("1", "2026-12-01", "Rahim")
-    assert (row["total"], row["paid"], row["due"]) == ("700.00", "300.50", "399.50")
+    assert list(data) == SHEETS
+    (row,) = data["Memos"]
+    assert (row["Memo no"], row["Date"], row["Customer"]) == (1, DAY, "Rahim")
+    assert (row["Total"], row["Paid"], row["Due"]) == (
+        Decimal("700.00"),
+        Decimal("300.50"),
+        Decimal("399.50"),
+    )
     # Written as text so Excel keeps the leading zero.
-    assert row["customer_mobile"] == '="01712345678"'
-    assert [(i["description"], i["amount"]) for i in data["memo_items.csv"]] == [
-        ("Visiting card", "700.00")
+    assert row["Mobile"] == "01712345678"
+    assert [(i["Description"], i["Amount"]) for i in data["Memo items"]] == [
+        ("Visiting card", Decimal("700.00"))
     ]
-    assert [(p["memo_no"], p["amount"], p["method"]) for p in data["payments.csv"]] == [
-        ("1", "200.00", "cash"),
-        ("1", "100.50", "bkash"),
+    assert [(p["Memo no"], p["Amount (refund −)"], p["Method"]) for p in data["Payments"]] == [
+        (1, Decimal("200.00"), "Cash"),
+        (1, Decimal("100.50"), "bKash"),
     ]
-    assert [(c["mobile"], c["name"]) for c in data["customers.csv"]] == [
-        ('="01712345678"', "Rahim")
+    assert [(c["Mobile"], c["Name"]) for c in data["Customers"]] == [("01712345678", "Rahim")]
+    assert [(i["Item"], i["On hand now"]) for i in data["Stock items"]] == [
+        ("Offset paper", Decimal("6.5"))
     ]
-    assert [(i["name"], i["on_hand"]) for i in data["stock_items.csv"]] == [
-        ("Offset paper", "6.500")
+    assert [m["Quantity (out −)"] for m in data["Stock movements"]] == [
+        Decimal("10.5"),
+        Decimal("-4"),
     ]
-    assert [m["quantity"] for m in data["stock_movements.csv"]] == ["10.500", "-4.000"]
-    assert [(e["category"], e["amount"]) for e in data["expenses_and_income.csv"]] == [
-        ("Rent", "1500.00")
+    assert [(e["Category"], e["Amount"]) for e in data["Expenses"]] == [
+        ("Rent", Decimal("1500.00"))
     ]
+    assert data["Other income"] == []
 
 
 def test_export_never_holds_another_press_data(org, owner, other_org, make_user):
@@ -105,13 +148,50 @@ def test_export_never_holds_another_press_data(org, owner, other_org, make_user)
 
     assert all(rows == [] for rows in data.values())
     theirs = export_today(other_org)
-    assert [row["customer_name"] for row in theirs["memos.csv"]] == ["Karim"]
+    assert [row["Customer"] for row in theirs["Memos"]] == ["Karim"]
 
 
-def test_text_that_excel_would_run_as_a_formula_is_defused(org, owner):
+def test_text_that_excel_would_run_as_a_formula_stays_text(org, owner):
     make_invoice(org, owner, name="=HYPERLINK(1)")
-    (row,) = export_today(org)["memos.csv"]
-    assert row["customer_name"] == "'=HYPERLINK(1)"
+    today = timezone.localdate()
+    ws = load_workbook(io.BytesIO(exports.build_export(org, today, today)))["Memos"]
+    assert (ws["C2"].value, ws["C2"].data_type) == ("=HYPERLINK(1)", "s")
+
+
+@on(DAY)
+def test_summary_and_totals_match_the_reports_and_leave_out_cancelled_memos(org, owner):
+    make_invoice(org, owner, total="700.00", advance="200")
+    cancelled = make_invoice(org, owner, total="300.00", advance="100")
+    invoicing.cancel_invoice(org, owner, cancelled.pk, reason="Wrong order")
+    rent = CategoryFactory(organization=org, kind=EntryKind.EXPENSE, name="Rent")
+    finance.record_entry(
+        org,
+        owner,
+        kind=EntryKind.EXPENSE,
+        category_id=rent.id,
+        amount=Decimal("150"),
+        method="cash",
+        date=DAY,
+    )
+
+    data = exports.build_export(org, DAY, DAY)
+
+    assert summary_of(data) == {
+        "Memos issued": 1,
+        "Sales": Decimal("700"),
+        "Collected": Decimal("200"),  # 200 + 100 paid, 100 refunded
+        "Cash": Decimal("200"),
+        "Other income": Decimal("0"),
+        "Expenses": Decimal("150"),
+        "Profit": Decimal("550"),
+        "Net cash": Decimal("50"),
+        "Customers owe (all memos, now)": Decimal("500"),
+    }
+    memos = load_workbook(io.BytesIO(data))["Memos"]
+    total_row = [c.value for c in memos[4]]
+    assert total_row[0].startswith("Total")
+    assert Decimal(str(total_row[7])) == Decimal("700")  # the cancelled 300 is not counted
+    assert memos["A3"].font.strike is True
 
 
 def test_daily_command_mails_each_confirmed_press_only_its_own_data(
@@ -128,10 +208,11 @@ def test_daily_command_mails_each_confirmed_press_only_its_own_data(
     names_by_address = {}
     for message in mail.outbox:
         (name, content, mimetype) = message.attachments[0]
-        assert (name.endswith(".zip"), mimetype) == (True, "application/zip")
-        names_by_address[message.to[0]] = [
-            row["customer_name"] for row in tables(content)["memos.csv"]
-        ]
+        assert (name.endswith(".xlsx"), mimetype) == (True, exports.XLSX)
+        assert "Sales" in message.body
+        (html, kind) = message.alternatives[0]
+        assert kind == "text/html" and "Net cash" in html
+        names_by_address[message.to[0]] = [row["Customer"] for row in tables(content)["Memos"]]
     assert names_by_address == {"one@example.com": ["Rahim"], "two@example.com": ["Karim"]}
 
 
@@ -211,17 +292,19 @@ def test_daily_export_holds_only_that_days_work(org, owner):
     day_one = tables(exports.build_export(org, DAY, DAY))
     day_two = tables(exports.build_export(org, next_day, next_day))
 
-    assert [m["customer_name"] for m in day_one["memos.csv"]] == ["Rahim"]
-    assert [p["amount"] for p in day_one["payments.csv"]] == ["200.00"]
-    assert [e["amount"] for e in day_one["expenses_and_income.csv"]] == ["1500.00"]
-    assert [m["quantity"] for m in day_one["stock_movements.csv"]] == ["10.000"]
+    assert [m["Customer"] for m in day_one["Memos"]] == ["Rahim"]
+    assert [p["Amount (refund −)"] for p in day_one["Payments"]] == [Decimal("200")]
+    assert [e["Amount"] for e in day_one["Expenses"]] == [Decimal("1500")]
+    assert [m["Quantity (out −)"] for m in day_one["Stock movements"]] == [Decimal("10")]
     # The next day holds the new memo and the payment taken on the old one, nothing repeated.
-    assert [m["customer_name"] for m in day_two["memos.csv"]] == ["Karim"]
-    assert [(p["memo_no"], p["amount"]) for p in day_two["payments.csv"]] == [("1", "100.00")]
-    assert [c["name"] for c in day_two["customers.csv"]] == ["Karim"]
-    assert day_two["expenses_and_income.csv"] == []
-    assert day_two["stock_movements.csv"] == []
-    assert day_two["stock_items.csv"] == []
+    assert [m["Customer"] for m in day_two["Memos"]] == ["Karim"]
+    assert [(p["Memo no"], p["Amount (refund −)"]) for p in day_two["Payments"]] == [
+        (1, Decimal("100"))
+    ]
+    assert [c["Name"] for c in day_two["Customers"]] == ["Karim"]
+    assert day_two["Expenses"] == []
+    assert day_two["Stock movements"] == []
+    assert day_two["Stock items"] == []
 
 
 def test_memo_cancelled_today_is_in_todays_export_with_its_refund(org, owner):
@@ -233,9 +316,11 @@ def test_memo_cancelled_today_is_in_todays_export_with_its_refund(org, owner):
 
     data = tables(exports.build_export(org, later, later))
 
-    (row,) = data["memos.csv"]
-    assert (row["date"], row["status"]) == ("2026-12-01", "cancelled")
-    assert [(p["kind"], p["amount"]) for p in data["payments.csv"]] == [("refund", "500.00")]
+    (row,) = data["Memos"]
+    assert (row["Date"], row["Status"]) == (DAY, "Cancelled")
+    assert [(p["Kind"], p["Amount (refund −)"]) for p in data["Payments"]] == [
+        ("Refund", Decimal("-500"))
+    ]
 
 
 def test_weekly_export_holds_the_seven_days_up_to_the_sending_day(org, owner):
@@ -247,7 +332,7 @@ def test_weekly_export_holds_the_seven_days_up_to_the_sending_day(org, owner):
     data = tables(exports.build_export(org, start, end))
 
     assert (start, end) == (datetime.date(2026, 12, 18), THURSDAY)
-    assert [m["customer_name"] for m in data["memos.csv"]] == ["First day", "Last day"]
+    assert [m["Customer"] for m in data["Memos"]] == ["First day", "Last day"]
 
 
 def test_backup_period_for_each_frequency():

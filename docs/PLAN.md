@@ -279,9 +279,11 @@ Endpoints: `GET /reports/summary/?date_from&date_to` (defaults to current month)
     shows them one per page and the browser's print window saves them as one PDF, the same way
     a single memo is saved. No PDF library.
   - *Backup email:* `manage.py send_daily_exports` (cron once a day, `deploy/send-daily-exports.sh`)
-    mails each active press a zip of CSV files with its own data for one period only: memos,
-    memo lines, payments, customers, stock items, stock movements, expenses and other income
-    (`core/exports.py`). The owner picks the period (`POST /backup-email/frequency/`):
+    mails each active press one Excel file (`openpyxl`) with its own data for one period only:
+    a Summary sheet (the §6 report figures for the period, from `finance/reports.summary`), then
+    memos, memo lines, payments, customers, expenses, other income, stock items and stock
+    movements, with money totals that leave out cancelled memos and voided entries
+    (`core/exports.py`). The email body shows the same summary. The owner picks the period (`POST /backup-email/frequency/`):
     *daily* (default) sends that day's data every day; *weekly* sends the seven days up to
     Thursday, on Thursday (`WEEKLY_SEND_DAY`). A period's data is every row dated in it or
     entered or changed in it (`updated_at`), so a payment on an old memo or a cancellation
