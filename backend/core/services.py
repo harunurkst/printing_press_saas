@@ -138,8 +138,8 @@ def set_backup_email(org: Organization, user: User, *, email: str) -> Organizati
             send_mail(
                 f"{org.name}: confirm your backup email",
                 f"Your code is {_backup_email_code(org, email)}\n\n"
-                "Type it in Settings > Daily backup email to start receiving a copy of your "
-                "press's data every day.\n"
+                "Type it in Settings > Backup email to start receiving a copy of your "
+                "press's data by email.\n"
                 "সেটিংস > দৈনিক ব্যাকআপ ইমেইল-এ এই কোডটি লিখুন।\n\n"
                 "If you did not ask for this, ignore this email.",
                 None,
@@ -174,4 +174,13 @@ def set_backup_email_enabled(org: Organization, user: User, *, enabled: bool) ->
         raise BusinessError("Confirm the backup email address first.", field="enabled")
     org.backup_email_enabled = enabled
     org.save(update_fields=["backup_email_enabled"])
+    return org
+
+
+@transaction.atomic
+def set_backup_email_frequency(org: Organization, user: User, *, frequency: str) -> Organization:
+    """Daily: each email holds that day's data. Weekly: one email a week with the week's."""
+    org = Organization.objects.select_for_update().get(pk=org.pk)
+    org.backup_email_frequency = frequency
+    org.save(update_fields=["backup_email_frequency"])
     return org

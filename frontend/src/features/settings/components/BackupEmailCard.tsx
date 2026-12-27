@@ -16,6 +16,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useServerErrors } from "@/hooks/useServerErrors";
 import { TONE } from "@/lib/statusStyles";
@@ -25,8 +32,53 @@ import {
   useConfirmBackupEmail,
   useSetBackupEmail,
   useSetBackupEmailEnabled,
+  useSetBackupEmailFrequency,
 } from "../hooks/useBackupEmail";
-import type { BackupEmail } from "../services/backupEmailService";
+import type { BackupEmail, BackupFrequency } from "../services/backupEmailService";
+
+const FREQUENCIES: readonly BackupFrequency[] = ["daily", "weekly"];
+
+function isFrequency(value: string): value is BackupFrequency {
+  return (FREQUENCIES as readonly string[]).includes(value);
+}
+
+/** Daily or weekly: each email holds only its own day or week, so nothing is sent twice. */
+function FrequencyField({ saved }: { saved: BackupFrequency }) {
+  const t = useTranslations("settings.backup");
+  const mutation = useSetBackupEmailFrequency();
+  const serverErrors = useServerErrors();
+
+  async function choose(value: string) {
+    if (!isFrequency(value) || value === saved) return;
+    serverErrors.clear();
+    try {
+      await mutation.mutateAsync(value);
+      toast.success(t("frequencySaved", { choice: t(value) }));
+    } catch (error) {
+      serverErrors.show(error);
+    }
+  }
+
+  return (
+    <Field>
+      <FormAlert messages={serverErrors.messages} />
+      <FieldLabel htmlFor="backup-frequency">{t("frequency")}</FieldLabel>
+      <Select value={saved} onValueChange={(v) => void choose(v)} disabled={mutation.isPending}>
+        <SelectTrigger id="backup-frequency" className="w-48">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {FREQUENCIES.map((f) => (
+            <SelectItem key={f} value={f}>
+              {t(f)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <FieldDescription>{t(saved === "weekly" ? "weeklyHint" : "dailyHint")}</FieldDescription>
+    </Field>
+  );
+}
 
 const schema = z.object({
   email: z.union([z.literal(""), z.email()], { error: "validation.email" }),
@@ -158,6 +210,7 @@ function BackupEmailForm({ saved }: { saved: BackupEmail }) {
           </>
         )}
       </div>
+      {saved.confirmed && <FrequencyField saved={saved.frequency} />}
       <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="space-y-3">
         <FormAlert messages={serverErrors.messages} />
         <Field data-invalid={!!formState.errors.email}>
@@ -183,7 +236,7 @@ function BackupEmailForm({ saved }: { saved: BackupEmail }) {
   );
 }
 
-/** Where the press's own data is emailed every day, so a copy exists outside the server. */
+/** Where the press's own data is emailed, daily or weekly, so a copy exists outside the server. */
 export default function BackupEmailCard() {
   const t = useTranslations("settings.backup");
   const query = useBackupEmail();

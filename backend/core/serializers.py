@@ -3,7 +3,7 @@ from typing import cast
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
-from core.models import Organization, Role, User
+from core.models import BackupFrequency, Organization, Role, User
 from core.permissions import ALL_PERMISSIONS, permissions_for
 from core.services import check_within_own
 
@@ -133,10 +133,11 @@ class BackupEmailSerializer(serializers.ModelSerializer):
     email = serializers.EmailField(source="backup_email", read_only=True)
     confirmed = serializers.BooleanField(source="backup_email_confirmed", read_only=True)
     enabled = serializers.BooleanField(source="backup_email_enabled", read_only=True)
+    frequency = serializers.CharField(source="backup_email_frequency", read_only=True)
 
     class Meta:
         model = Organization
-        fields = ["email", "confirmed", "enabled"]
+        fields = ["email", "confirmed", "enabled", "frequency"]
 
 
 class BackupEmailInputSerializer(serializers.Serializer):
@@ -149,3 +150,7 @@ class BackupEmailCodeSerializer(serializers.Serializer):
 
 class BackupEmailEnabledSerializer(serializers.Serializer):
     enabled = serializers.BooleanField()
+
+
+class BackupEmailFrequencySerializer(serializers.Serializer):
+    frequency = serializers.ChoiceField(choices=BackupFrequency.choices)

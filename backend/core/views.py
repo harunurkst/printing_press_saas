@@ -16,6 +16,7 @@ from core.permissions import ActionPermission, IsTenantUser, has_perm, is_tenant
 from core.serializers import (
     BackupEmailCodeSerializer,
     BackupEmailEnabledSerializer,
+    BackupEmailFrequencySerializer,
     BackupEmailInputSerializer,
     BackupEmailSerializer,
     LoginSerializer,
@@ -121,7 +122,7 @@ class BackupEmailViewSet(TenantViewSet):
     """Where the press's daily export is emailed. Own press only: there is no id anywhere."""
 
     required_permissions = {
-        action: "data.export" for action in ("list", "create", "confirm", "enabled")
+        action: "data.export" for action in ("list", "create", "confirm", "enabled", "frequency")
     }
 
     def list(self, request):
@@ -145,6 +146,13 @@ class BackupEmailViewSet(TenantViewSet):
         data = BackupEmailEnabledSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         org = services.set_backup_email_enabled(self.org, request.user, **data.validated_data)
+        return Response(BackupEmailSerializer(org).data)
+
+    @action(detail=False, methods=["post"])
+    def frequency(self, request):
+        data = BackupEmailFrequencySerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        org = services.set_backup_email_frequency(self.org, request.user, **data.validated_data)
         return Response(BackupEmailSerializer(org).data)
 
 
