@@ -6,6 +6,7 @@ from rest_framework import serializers
 from core.models import PaymentMethod
 from finance.models import Category, Entry
 from invoicing.models import Invoice, Payment, PaymentKind
+from invoicing.serializers import money
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -96,6 +97,9 @@ class DateRangeSerializer(serializers.Serializer):
 class SalesMemoSerializer(serializers.ModelSerializer):
     """A memo counted in the report's sales figure."""
 
+    # Annotated by Invoice.objects.with_balance(); never stored on the memo.
+    paid = money(read_only=True)
+    due = money(read_only=True)
     created_by = serializers.CharField(source="created_by.username", read_only=True, default=None)
 
     class Meta:
