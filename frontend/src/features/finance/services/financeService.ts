@@ -4,12 +4,15 @@ import type { Paginated } from "@/types/api";
 
 import type {
   Category,
+  Collection,
   DailyRow,
   Entry,
   EntryFilters,
   EntryInput,
   EntryKind,
+  ReportRowsQuery,
   ReportSummary,
+  SalesMemo,
 } from "../types";
 
 const ENDPOINT: Record<EntryKind, string> = { expense: "expenses", income: "incomes" };
@@ -54,4 +57,23 @@ export function getSummary(range: { date_from: string; date_to: string }): Promi
 
 export function getDaily(range: { date_from: string; date_to: string }): Promise<DailyRow[]> {
   return axios.get("/reports/daily/", { params: range });
+}
+
+// The rows behind a report figure, for the same range (finance/views.py ReportViewSet).
+
+export function listSalesMemos(query: ReportRowsQuery): Promise<Paginated<SalesMemo>> {
+  return axios.get("/reports/sales/", { params: query });
+}
+
+export function listCollections(query: ReportRowsQuery): Promise<Paginated<Collection>> {
+  return axios.get("/reports/collections/", { params: query });
+}
+
+export function listReportEntries(
+  kind: EntryKind,
+  query: ReportRowsQuery,
+): Promise<Paginated<Entry>> {
+  return axios.get(kind === "income" ? "/reports/other-income/" : "/reports/expenses/", {
+    params: query,
+  });
 }

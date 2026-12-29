@@ -3,6 +3,7 @@ import {
   ArrowUpCircle,
   BarChart3,
   FilePlus2,
+  History,
   LayoutDashboard,
   Package,
   ReceiptText,
@@ -33,7 +34,15 @@ export type DashboardNavGroup = {
 export const DASHBOARD_NAV: readonly DashboardNavGroup[] = [
   {
     key: "overview",
-    items: [{ key: "dashboard", href: "/dashboard", icon: LayoutDashboard }],
+    items: [
+      { key: "dashboard", href: "/dashboard", icon: LayoutDashboard },
+      {
+        key: "activity",
+        href: "/dashboard/activity",
+        icon: History,
+        permission: PERMISSIONS.ACTIVITY_VIEW,
+      },
+    ],
   },
   {
     key: "sales",

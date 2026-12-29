@@ -5,6 +5,7 @@ from rest_framework import serializers
 
 from core.models import PaymentMethod
 from finance.models import Category, Entry
+from invoicing.models import Invoice, Payment, PaymentKind
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -90,3 +91,62 @@ class DateRangeSerializer(serializers.Serializer):
         ):
             raise serializers.ValidationError({"date_to": ["End date must be after start date."]})
         return attrs
+
+
+class SalesMemoSerializer(serializers.ModelSerializer):
+    """A memo counted in the report's sales figure."""
+
+    created_by = serializers.CharField(source="created_by.username", read_only=True, default=None)
+
+    class Meta:
+        model = Invoice
+        fields = [
+            "id",
+            "memo_no",
+            "date",
+            "customer_name",
+            "customer_mobile",
+            "total",
+            "paid",
+            "due",
+            "created_by",
+            "created_at",
+        ]
+
+
+class CollectionSerializer(serializers.ModelSerializer):
+    """A payment or refund counted in the report's collected figure; refunds are negative."""
+
+    amount = serializers.SerializerMethodField()
+    memo = serializers.SerializerMethodField()
+    collected_on = serializers.SerializerMethodField()
+    customer_name = serializers.CharField(source="invoice.customer_name", read_only=True)
+    customer_mobile = serializers.CharField(source="invoice.customer_mobile", read_only=True)
+    received_by = serializers.CharField(source="created_by.username", read_only=True, default=None)
+
+    class Meta:
+        model = Payment
+        fields = [
+            "id",
+            "paid_at",
+            "kind",
+            "amount",
+            "method",
+            "memo",
+            "collected_on",
+            "customer_name",
+            "customer_mobile",
+            "received_by",
+            "note",
+        ]
+
+    def get_amount(self, payment: Payment) -> str:
+        signed = -payment.amount if payment.kind == PaymentKind.REFUND else payment.amount
+        return f"{signed:.2f}"
+
+    def get_memo(self, payment: Payment) -> dict:
+        return {"id": payment.invoice_id, "memo_no": payment.invoice.memo_no}
+
+    def get_collected_on(self, payment: Payment) -> dict | None:
+        memo = payment.collected_on
+        return None if memo is None else {"id": memo.pk, "memo_no": memo.memo_no}

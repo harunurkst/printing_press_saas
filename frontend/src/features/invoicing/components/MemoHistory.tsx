@@ -44,7 +44,8 @@ function Lines({ label, items }: { label: string; items: ItemSnapshot[] }) {
   );
 }
 
-function Change({ change }: { change: MemoFieldChange }) {
+/** One changed field of a memo, old → new. Also used by the activity log. */
+export function MemoChange({ change }: { change: MemoFieldChange }) {
   const t = useTranslations("invoicing.history");
   const tOrder = useTranslations("invoicing.orderStatus");
   const tChannel = useTranslations("invoicing.channel");
@@ -118,7 +119,7 @@ export default function MemoHistory({ invoiceId }: { invoiceId: number }) {
                 {formatDateTime(entry.changed_at)} · {entry.changed_by}
               </div>
               {entry.changes.map((change) => (
-                <Change key={change.field} change={change} />
+                <MemoChange key={change.field} change={change} />
               ))}
             </li>
           ))}

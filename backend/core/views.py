@@ -10,10 +10,12 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from core import services
+from core import activity, services
 from core.models import Organization, Role, User
 from core.permissions import ActionPermission, IsTenantUser, has_perm, is_tenant_user
 from core.serializers import (
+    ActivityQuerySerializer,
+    ActivityUserSerializer,
     BackupEmailCodeSerializer,
     BackupEmailEnabledSerializer,
     BackupEmailFrequencySerializer,
@@ -210,3 +212,31 @@ class UserViewSet(
 
     def perform_create(self, serializer):
         serializer.save(organization=self.org)
+
+
+class ActivityViewSet(TenantViewSet):
+    """Everything done in the press, newest first (core/activity.py). Read-only."""
+
+    required_permissions = {"list": "activity.view", "users": "activity.view"}
+
+    def list(self, request):
+        query = ActivityQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        f = query.validated_data
+        keys = activity.feed(
+            self.org,
+            date_from=f["date_from"],
+            date_to=f["date_to"],
+            user_id=f.get("user"),
+            kind=f.get("kind"),
+            memo_no=f.get("memo_no"),
+        )
+        page = self.paginate_queryset(keys)
+        return self.get_paginated_response(activity.details(list(page or [])))
+
+    @action(detail=False)
+    def users(self, request):
+        """Who can be picked in the "done by" filter: everyone of this press."""
+        users = User.objects.filter(organization=self.org).order_by("username")
+        page = self.paginate_queryset(users)
+        return self.get_paginated_response(ActivityUserSerializer(page, many=True).data)

@@ -159,7 +159,8 @@
         "settings": "Settings",
         "users": "Users",
         "stock": "Stock",
-        "stockMovements": "Stock history"
+        "stockMovements": "Stock history",
+        "activity": "Activity log"
       }
     },
     "header": {
@@ -624,7 +625,34 @@
       "nothing": "Nothing in this period",
       "total": "Total",
       "daily": "Day by day",
-      "date": "Date"
+      "date": "Date",
+      "dailyHint": "Click a date or an amount to see the memos, payments and entries behind it.",
+      "openFigure": "{figure} on {date}: see the details",
+      "openFigureTotal": "{figure} for the whole period: see the details"
+    },
+    "details": {
+      "title": "Details for {period}",
+      "range": "{from} to {to}",
+      "description": "Every memo, payment and entry behind the report's figures. Pick a tab.",
+      "back": "Back to the report",
+      "previousDay": "Previous day",
+      "nextDay": "Next day",
+      "memo": "Memo",
+      "date": "Date",
+      "time": "Time",
+      "customer": "Customer",
+      "createdBy": "Created by",
+      "paid": "Paid",
+      "due": "Due",
+      "memoTotal": "Memo total",
+      "method": "Method",
+      "receivedBy": "Received by",
+      "note": "Note",
+      "amount": "Amount",
+      "category": "Category",
+      "recordedBy": "Recorded by",
+      "refund": "Refund",
+      "takenOn": "Taken on"
     }
   },
   "settings": {
@@ -766,7 +794,8 @@
         "reports_view": "See reports and totals",
         "stock_view": "See stock",
         "stock_edit": "Change stock",
-        "data_export": "Download memos and set the backup email"
+        "data_export": "Download memos and set the backup email",
+        "activity_view": "See the activity log of every user"
       }
     }
   },
@@ -871,6 +900,46 @@
       "unitCost": "Unit cost",
       "note": "Note",
       "recordedBy": "Recorded by"
+    }
+  },
+  "activity": {
+    "title": "Activity log",
+    "description": "Everything done in the press, newest first: memos, changes, payments, expenses, income and stock.",
+    "refresh": "Refresh",
+    "from": "From",
+    "to": "To",
+    "previousDay": "Previous day",
+    "today": "Today",
+    "nextDay": "Next day",
+    "user": "Done by",
+    "allUsers": "Everyone",
+    "kind": "Activity",
+    "allKinds": "All activities",
+    "memoFilter": "Memo no.",
+    "invalidRange": "Choose a start date before the end date.",
+    "empty": "Nothing was done in this period",
+    "emptyHint": "Pick other dates, or clear the filters.",
+    "time": "Time",
+    "memo": "Memo",
+    "details": "Details",
+    "amount": "Amount",
+    "note": "Note",
+    "voidReason": "Reason",
+    "takenOn": "Taken on",
+    "kinds": {
+      "memo_created": "Memo created",
+      "memo_changed": "Memo changed",
+      "memo_cancelled": "Memo cancelled",
+      "payment": "Payment received",
+      "refund": "Refund",
+      "expense": "Expense recorded",
+      "income": "Other income recorded",
+      "entry_voided": "Entry voided",
+      "stock": "Stock moved"
+    },
+    "entryKinds": {
+      "expense": "Expense",
+      "income": "Other income"
     }
   }
 }

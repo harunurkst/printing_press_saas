@@ -14,9 +14,11 @@ from finance.filters import CategoryFilter, EntryFilter
 from finance.models import Category, Entry, EntryKind
 from finance.serializers import (
     CategorySerializer,
+    CollectionSerializer,
     DateRangeSerializer,
     EntryCreateSerializer,
     EntrySerializer,
+    SalesMemoSerializer,
     VoidSerializer,
 )
 
@@ -107,7 +109,10 @@ def _json(value):
 
 
 class ReportViewSet(TenantViewSet):
-    required_permissions = {"summary": "reports.view", "daily": "reports.view"}
+    required_permissions = {
+        action: "reports.view"
+        for action in ("summary", "daily", "sales", "collections", "other_income", "expenses")
+    }
 
     def _range(self, request) -> tuple[Date, Date]:
         params = DateRangeSerializer(data=request.query_params)
@@ -130,3 +135,45 @@ class ReportViewSet(TenantViewSet):
         if (date_to - date_from).days >= MAX_DAILY_DAYS:
             raise ValidationError({"date_to": [f"Choose at most {MAX_DAILY_DAYS} days."]})
         return Response(_json(reports.daily(self.org, date_from, date_to)))
+
+    # The rows behind each figure, for the same range (defaults as above). Each list uses the
+    # queryset its figure is summed from, so the rows always add up to the figure.
+
+    def _rows(self, queryset, serializer_class):
+        page = self.paginate_queryset(queryset)
+        return self.get_paginated_response(serializer_class(page, many=True).data)
+
+    @action(detail=False)
+    def sales(self, request):
+        memos = (
+            reports.sales_memos(self.org, *self._range(request))
+            .with_balance()
+            .select_related("created_by")
+            .order_by("date", "memo_no")
+        )
+        return self._rows(memos, SalesMemoSerializer)
+
+    @action(detail=False)
+    def collections(self, request):
+        payments = (
+            reports.collections(self.org, *self._range(request))
+            .select_related("invoice", "collected_on", "created_by")
+            .order_by("paid_at", "id")
+        )
+        return self._rows(payments, CollectionSerializer)
+
+    def _entries(self, request, kind: str):
+        rows = (
+            reports.entries(self.org, kind, *self._range(request))
+            .select_related("category", "created_by", "voided_by")
+            .order_by("date", "id")
+        )
+        return self._rows(rows, EntrySerializer)
+
+    @action(detail=False, url_path="other-income")
+    def other_income(self, request):
+        return self._entries(request, EntryKind.INCOME)
+
+    @action(detail=False)
+    def expenses(self, request):
+        return self._entries(request, EntryKind.EXPENSE)

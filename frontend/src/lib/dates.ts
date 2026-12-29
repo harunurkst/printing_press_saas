@@ -44,6 +44,13 @@ export function lastDays(isoDate: string, days: number): { from: string; to: str
   return { from: start.toISOString().slice(0, 10), to: isoDate };
 }
 
+/** The day `days` after `isoDate` (negative = before): one day after 31 Dec is 1 Jan. */
+export function addDays(isoDate: string, days: number): string {
+  return new Date(Date.parse(`${isoDate}T00:00:00Z`) + days * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+}
+
 /** A real calendar day written "YYYY-MM-DD". */
 export function isIsoDate(text: string): boolean {
   const time = /^\d{4}-\d{2}-\d{2}$/.test(text) ? Date.parse(`${text}T00:00:00Z`) : NaN;

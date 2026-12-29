@@ -70,5 +70,9 @@ use threads to check memo numbering and overpayment races).
   (a date range's memos in full, saved as one PDF from `/print/invoices/`) and the daily export
   email (`/backup-email/`, `core/exports.py`, `manage.py send_daily_exports` from cron).
   Details in `docs/PLAN.md` §8, Phase 5.
+- Report drill-down: `GET /reports/sales|collections|other-income|expenses/?date_from&date_to`
+  list the rows behind each figure, from the same querysets as `/reports/summary/` (keep them shared).
+- Activity log: `GET /activity/` (`activity.view`, Owner only by default) is read from existing rows
+  (`core/activity.py`); a new kind of action that should show there needs a source added there.
 - Money/quantities are JSON strings (`"700.00"`). Business errors come back as 400
   `{"field": ["message"]}` or `{"detail": "message"}`.

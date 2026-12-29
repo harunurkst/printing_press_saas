@@ -29,6 +29,7 @@ ALL_PERMISSIONS: frozenset[str] = frozenset(
         "stock.edit",
         "reports.view",
         "data.export",
+        "activity.view",
     }
 )
 
@@ -60,7 +61,7 @@ def with_required(permissions) -> list[str]:
 DEFAULT_ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     DefaultRole.OWNER: ALL_PERMISSIONS,
     DefaultRole.MANAGER: ALL_PERMISSIONS
-    - {"users.manage", "invoice.reminders", "invoice.history", "data.export"},
+    - {"users.manage", "invoice.reminders", "invoice.history", "data.export", "activity.view"},
     DefaultRole.ACCOUNTANT: frozenset(
         {
             "customer.view",

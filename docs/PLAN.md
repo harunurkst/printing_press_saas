@@ -84,6 +84,7 @@ A new organization starts with these five:
 | Invoice: cancel | ✓ | ✓ | | | |
 | Payment reminders | ✓ | | | | |
 | Invoice: edit history | ✓ | | | | |
+| Activity log (everyone's actions) | ✓ | | | | |
 | Stock: view | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Stock: in / out / adjust | ✓ | ✓ | | ✓ | |
 | Expense & other income: view / record | ✓ | ✓ | ✓ | | |
@@ -241,6 +242,33 @@ row (Payment, Entry), so double-entry can be layered on later without data chang
 
 Endpoints: `GET /reports/summary/?date_from&date_to` (defaults to current month) and
 `GET /reports/daily/?date_from&date_to` (one row per day, max 366 days, for charts).
+
+**The rows behind a figure (added 2026-12-29).** Every figure on the report screen (the cards,
+each day's amounts, the totals row) opens `/dashboard/reports/details/?figure&from&to`, which lists
+what the figure is made of, for that day or the whole range: `GET /reports/sales/` (memos, with
+paid and due), `/reports/collections/` (payments and refunds, refunds negative, with memo,
+customer and who took it), `/reports/other-income/` and `/reports/expenses/` (entries, voided left
+out). Same range parameters, paginated, `reports.view`. Each list is read from the same queryset
+its figure is summed from (`finance/reports.py`), so the rows always add up to the figure;
+the page shows the figure itself from `/reports/summary/`.
+
+## 6a. Activity log (added 2026-12-29)
+
+One page (`/dashboard/activity/`) where the owner reviews the day: who did what, when.
+`GET /activity/?date_from&date_to&user&kind&memo_no` (dates default to today, newest first,
+paginated) and `GET /activity/users/` (who can be picked in the filter); permission
+`activity.view`, Owner only by default.
+
+- **Nothing new is stored.** Every action already leaves a row with who and when, and the log is
+  read from those rows (`core/activity.py`, one SQL UNION so paging stays in the database):
+  memo created (`Invoice`), memo changed or cancelled (`InvoiceChange`, with each changed field
+  old → new), payment and refund (`Payment`, with memo, customer, method, and the newer memo the
+  money was taken on), expense and other income recorded (`Entry`), entry voided (`voided_at`,
+  `voided_by`, reason) and stock moved (`StockMovement`). So it can't miss an action or disagree
+  with the records, and it shows days from before it was built.
+- A memo filter shows everything about that memo, including money taken on a newer memo that
+  paid it off.
+- Not in it: customer detail edits (no history is kept of them) and sign-ins.
 
 ## 7. Attendance
 
