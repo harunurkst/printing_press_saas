@@ -19,6 +19,8 @@ main() {
     echo "Deploying $(git log --oneline -1)"
 
     cd deploy
+    # Scheduled jobs live in the repo, so a fresh server gets them on its first deploy.
+    install -m 644 cron/* /etc/cron.d/
     docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
     docker image prune -f >/dev/null
 

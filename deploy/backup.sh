@@ -1,5 +1,5 @@
 #!/bin/sh
-# Nightly database dump, kept for 14 days. Installed as a cron job by the server setup.
+# Nightly database dump, kept for 14 days. Run by cron (deploy/cron/alkarim-backup).
 set -e
 cd "$(dirname "$0")"
 mkdir -p /var/backups/alkarim
