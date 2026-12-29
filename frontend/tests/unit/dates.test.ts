@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addDays,
   formatDate,
   formatDateTime,
   lastDays,
@@ -24,6 +25,12 @@ describe("dates", () => {
     expect(lastDays("2026-12-26", 7)).toEqual({ from: "2026-12-20", to: "2026-12-26" });
     expect(lastDays("2027-01-03", 7)).toEqual({ from: "2026-12-28", to: "2027-01-03" });
     expect(lastDays("2026-12-26", 1)).toEqual({ from: "2026-12-26", to: "2026-12-26" });
+  });
+
+  it("steps whole days, across months and years", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+    expect(addDays("2026-12-20", 0)).toBe("2026-12-20");
   });
 
   it("formats ISO dates for display", () => {

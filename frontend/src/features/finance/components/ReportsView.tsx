@@ -21,12 +21,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PAYMENT_METHODS } from "@/features/invoicing/types";
+import { Link } from "@/i18n/navigation";
 import { isFilterDate, monthRange, todayInDhaka, useDateFormat } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { moneySign } from "@/lib/money";
 
 import { useDaily, useSummary } from "../hooks/queries";
-import type { CategoryAmount } from "../types";
+import { reportDetailsHref } from "../links";
+import type { CategoryAmount, ReportFigure } from "../types";
 
 import KpiCard from "./KpiCard";
 
@@ -69,6 +71,39 @@ function Breakdown({
     </Card>
   );
 }
+
+/** A figure that opens the rows behind it. */
+function FigureLink({
+  figure,
+  from,
+  to,
+  value,
+  label,
+}: {
+  figure: ReportFigure;
+  from: string;
+  to: string;
+  value: string;
+  label: string;
+}) {
+  return (
+    <Link
+      href={reportDetailsHref(figure, from, to)}
+      aria-label={label}
+      className="hover:text-primary underline-offset-4 hover:underline"
+    >
+      <Money value={value} />
+    </Link>
+  );
+}
+
+const DAILY_FIGURES = ["sales", "collected", "other_income", "expenses"] as const;
+const FIGURE_LABEL = {
+  sales: "sales",
+  collected: "collected",
+  other_income: "otherIncome",
+  expenses: "expenses",
+} as const;
 
 /** Income vs expense for a period. Figure definitions: docs/PLAN.md §6. */
 export default function ReportsView() {
@@ -139,10 +174,30 @@ export default function ReportsView() {
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard label={t("profit")} hint={t("profitHint")} value={s.profit} signed />
             <KpiCard label={t("netCash")} hint={t("netCashHint")} value={s.net_cash} signed />
-            <KpiCard label={t("sales")} hint={t("salesHint")} value={s.sales} />
-            <KpiCard label={t("expenses")} hint={t("expensesHint")} value={s.expenses} />
-            <KpiCard label={t("collected")} hint={t("collectedHint")} value={s.collected} />
-            <KpiCard label={t("otherIncome")} hint={t("otherIncomeHint")} value={s.other_income} />
+            <KpiCard
+              label={t("sales")}
+              hint={t("salesHint")}
+              value={s.sales}
+              href={reportDetailsHref("sales", range.from, range.to)}
+            />
+            <KpiCard
+              label={t("expenses")}
+              hint={t("expensesHint")}
+              value={s.expenses}
+              href={reportDetailsHref("expenses", range.from, range.to)}
+            />
+            <KpiCard
+              label={t("collected")}
+              hint={t("collectedHint")}
+              value={s.collected}
+              href={reportDetailsHref("collected", range.from, range.to)}
+            />
+            <KpiCard
+              label={t("otherIncome")}
+              hint={t("otherIncomeHint")}
+              value={s.other_income}
+              href={reportDetailsHref("other_income", range.from, range.to)}
+            />
             <KpiCard
               label={t("outstandingDue")}
               hint={t("outstandingDueHint")}
@@ -175,6 +230,7 @@ export default function ReportsView() {
           <Card className="gap-0 overflow-hidden py-0">
             <CardHeader className="border-b py-4">
               <CardTitle className="text-base">{t("daily")}</CardTitle>
+              <CardDescription>{t("dailyHint")}</CardDescription>
             </CardHeader>
             {daily.isPending && <TableSkeleton />}
             {daily.isError && (
@@ -198,19 +254,28 @@ export default function ReportsView() {
                     );
                     return (
                       <TableRow key={row.date} className={cn(empty && "text-muted-foreground")}>
-                        <TableCell>{formatDate(row.date)}</TableCell>
-                        <TableCell className="text-right">
-                          <Money value={row.sales} />
+                        <TableCell>
+                          <Link
+                            href={reportDetailsHref("collected", row.date, row.date)}
+                            className="hover:text-primary underline-offset-4 hover:underline"
+                          >
+                            {formatDate(row.date)}
+                          </Link>
                         </TableCell>
-                        <TableCell className="text-right">
-                          <Money value={row.collected} />
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Money value={row.other_income} />
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Money value={row.expenses} />
-                        </TableCell>
+                        {DAILY_FIGURES.map((figure) => (
+                          <TableCell key={figure} className="text-right">
+                            <FigureLink
+                              figure={figure}
+                              from={row.date}
+                              to={row.date}
+                              value={row[figure]}
+                              label={t("openFigure", {
+                                figure: t(FIGURE_LABEL[figure]),
+                                date: formatDate(row.date),
+                              })}
+                            />
+                          </TableCell>
+                        ))}
                       </TableRow>
                     );
                   })}
@@ -218,18 +283,17 @@ export default function ReportsView() {
                 <TableFooter>
                   <TableRow>
                     <TableCell className="font-semibold">{t("total")}</TableCell>
-                    <TableCell className="text-right font-semibold">
-                      <Money value={s.sales} />
-                    </TableCell>
-                    <TableCell className="text-right font-semibold">
-                      <Money value={s.collected} />
-                    </TableCell>
-                    <TableCell className="text-right font-semibold">
-                      <Money value={s.other_income} />
-                    </TableCell>
-                    <TableCell className="text-right font-semibold">
-                      <Money value={s.expenses} />
-                    </TableCell>
+                    {DAILY_FIGURES.map((figure) => (
+                      <TableCell key={figure} className="text-right font-semibold">
+                        <FigureLink
+                          figure={figure}
+                          from={range.from}
+                          to={range.to}
+                          value={s[figure]}
+                          label={t("openFigureTotal", { figure: t(FIGURE_LABEL[figure]) })}
+                        />
+                      </TableCell>
+                    ))}
                   </TableRow>
                 </TableFooter>
               </Table>

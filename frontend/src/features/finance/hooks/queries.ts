@@ -3,7 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import * as api from "../services/financeService";
-import type { EntryFilters, EntryInput, EntryKind } from "../types";
+import type { EntryFilters, EntryInput, EntryKind, ReportRowsQuery } from "../types";
 
 export const financeKeys = {
   all: ["finance"] as const,
@@ -14,6 +14,8 @@ export const financeKeys = {
   reports: () => [...financeKeys.all, "reports"] as const,
   summary: (from: string, to: string) => [...financeKeys.reports(), "summary", from, to] as const,
   daily: (from: string, to: string) => [...financeKeys.reports(), "daily", from, to] as const,
+  rows: (figure: string, query: ReportRowsQuery) =>
+    [...financeKeys.reports(), "rows", figure, query] as const,
 };
 
 export function useEntries(kind: EntryKind, filters: EntryFilters) {
@@ -43,6 +45,33 @@ export function useDaily(from: string, to: string, enabled = true) {
   return useQuery({
     queryKey: financeKeys.daily(from, to),
     queryFn: () => api.getDaily({ date_from: from, date_to: to }),
+    enabled,
+  });
+}
+
+export function useSalesMemos(query: ReportRowsQuery, enabled = true) {
+  return useQuery({
+    queryKey: financeKeys.rows("sales", query),
+    queryFn: () => api.listSalesMemos(query),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+export function useCollections(query: ReportRowsQuery, enabled = true) {
+  return useQuery({
+    queryKey: financeKeys.rows("collected", query),
+    queryFn: () => api.listCollections(query),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+export function useReportEntries(kind: EntryKind, query: ReportRowsQuery, enabled = true) {
+  return useQuery({
+    queryKey: financeKeys.rows(kind, query),
+    queryFn: () => api.listReportEntries(kind, query),
+    placeholderData: keepPreviousData,
     enabled,
   });
 }

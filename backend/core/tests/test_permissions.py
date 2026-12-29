@@ -38,6 +38,9 @@ def test_owner_has_every_permission():
         (DefaultRole.OWNER, "data.export", True),
         (DefaultRole.MANAGER, "data.export", False),
         (DefaultRole.ACCOUNTANT, "data.export", False),
+        (DefaultRole.OWNER, "activity.view", True),
+        (DefaultRole.MANAGER, "activity.view", False),
+        (DefaultRole.ACCOUNTANT, "activity.view", False),
     ],
 )
 def test_has_perm_matrix(make_user, role, perm, expected):

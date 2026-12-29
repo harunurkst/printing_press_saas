@@ -60,3 +60,41 @@ export type DailyRow = {
   other_income: string;
   expenses: string;
 };
+
+/** The figures of the report that can be opened to see the rows behind them. */
+export const REPORT_FIGURES = ["sales", "collected", "other_income", "expenses"] as const;
+export type ReportFigure = (typeof REPORT_FIGURES)[number];
+
+export type MemoRef = { id: number; memo_no: number };
+
+/** GET /reports/sales/ — a memo counted in sales. */
+export type SalesMemo = {
+  id: number;
+  memo_no: number;
+  date: string;
+  customer_name: string;
+  customer_mobile: string;
+  total: string;
+  paid: string;
+  due: string;
+  created_by: string | null;
+  created_at: string;
+};
+
+/** GET /reports/collections/ — a payment, or a refund (negative amount). */
+export type Collection = {
+  id: number;
+  paid_at: string;
+  kind: "payment" | "refund";
+  amount: string;
+  method: PaymentMethod;
+  memo: MemoRef;
+  /** The newer memo the money was taken on, when it paid off this older one. */
+  collected_on: MemoRef | null;
+  customer_name: string;
+  customer_mobile: string;
+  received_by: string | null;
+  note: string;
+};
+
+export type ReportRowsQuery = { date_from: string; date_to: string; page: number };

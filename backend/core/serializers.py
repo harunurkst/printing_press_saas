@@ -1,8 +1,10 @@
 from typing import cast
 
 from django.contrib.auth.password_validation import validate_password
+from django.utils import timezone
 from rest_framework import serializers
 
+from core import activity
 from core.models import BackupFrequency, Organization, Role, User
 from core.permissions import ALL_PERMISSIONS, permissions_for
 from core.services import check_within_own
@@ -154,3 +156,27 @@ class BackupEmailEnabledSerializer(serializers.Serializer):
 
 class BackupEmailFrequencySerializer(serializers.Serializer):
     frequency = serializers.ChoiceField(choices=BackupFrequency.choices)
+
+
+class ActivityQuerySerializer(serializers.Serializer):
+    """Filters of the activity log. The dates default to today."""
+
+    date_from = serializers.DateField(required=False)
+    date_to = serializers.DateField(required=False)
+    user = serializers.IntegerField(required=False, min_value=1)
+    kind = serializers.ChoiceField(choices=activity.KINDS, required=False)
+    memo_no = serializers.IntegerField(required=False, min_value=1)
+
+    def validate(self, attrs):
+        today = timezone.localdate()
+        attrs["date_from"] = attrs.get("date_from") or attrs.get("date_to") or today
+        attrs["date_to"] = attrs.get("date_to") or max(attrs["date_from"], today)
+        if attrs["date_from"] > attrs["date_to"]:
+            raise serializers.ValidationError({"date_to": ["End date must be after start date."]})
+        return attrs
+
+
+class ActivityUserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ["id", "username"]

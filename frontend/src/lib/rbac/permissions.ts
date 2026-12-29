@@ -26,6 +26,7 @@ export const PERMISSIONS = {
   STOCK_EDIT: "stock.edit",
 
   DATA_EXPORT: "data.export",
+  ACTIVITY_VIEW: "activity.view",
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

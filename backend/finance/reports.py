@@ -11,19 +11,27 @@ from finance.models import Entry, EntryKind
 from invoicing.models import ZERO, Invoice, InvoiceStatus, Payment, signed_amount
 from invoicing.services import outstanding_due
 
+# The rows behind each figure. The detail lists (GET /reports/sales/ and the others) use these
+# same querysets, so a figure and the rows listed under it always add up to the same amount.
 
-def _sales(org: Organization):
-    return Invoice.objects.filter(organization=org, status=InvoiceStatus.ACTIVE)
+
+def sales_memos(org: Organization, date_from: Date, date_to: Date):
+    """Active (not cancelled) memos dated in the range."""
+    return Invoice.objects.filter(
+        organization=org, status=InvoiceStatus.ACTIVE, date__gte=date_from, date__lte=date_to
+    )
 
 
-def _payments(org: Organization, date_from: Date, date_to: Date):
+def collections(org: Organization, date_from: Date, date_to: Date):
+    """Payments and refunds taken in the range."""
     # __date uses the active time zone (Asia/Dhaka), so a payment at 23:30 stays on its day.
     return Payment.objects.filter(
         organization=org, paid_at__date__gte=date_from, paid_at__date__lte=date_to
     )
 
 
-def _entries(org: Organization, kind: str, date_from: Date, date_to: Date):
+def entries(org: Organization, kind: str, date_from: Date, date_to: Date):
+    """Expenses or other income dated in the range, voided ones left out."""
     return Entry.objects.filter(
         organization=org,
         kind=kind,
@@ -43,20 +51,17 @@ def _by_category(qs) -> list[dict]:
 
 
 def summary(org: Organization, date_from: Date, date_to: Date) -> dict:
-    sales = (
-        _sales(org).filter(date__gte=date_from, date__lte=date_to).aggregate(s=Sum("total"))["s"]
-        or ZERO
-    )
+    sales = sales_memos(org, date_from, date_to).aggregate(s=Sum("total"))["s"] or ZERO
     by_method_rows = (
-        _payments(org, date_from, date_to)
+        collections(org, date_from, date_to)
         .values("method")
         .annotate(amount=Sum(signed_amount()))
         .order_by("method")
     )
     by_method = {r["method"]: r["amount"] for r in by_method_rows if r["amount"] != 0}
     collected = sum(by_method.values(), ZERO)
-    incomes = _entries(org, EntryKind.INCOME, date_from, date_to)
-    expenses = _entries(org, EntryKind.EXPENSE, date_from, date_to)
+    incomes = entries(org, EntryKind.INCOME, date_from, date_to)
+    expenses = entries(org, EntryKind.EXPENSE, date_from, date_to)
     other_income = incomes.aggregate(s=Sum("amount"))["s"] or ZERO
     expense_total = expenses.aggregate(s=Sum("amount"))["s"] or ZERO
     return {
@@ -93,13 +98,8 @@ def daily(org: Organization, date_from: Date, date_to: Date) -> list[dict]:
         for r in qs.annotate(d=date_expr).values("d").annotate(s=Sum(amount_expr)).order_by():
             rows[r["d"]][column] += r["s"]
 
-    add(
-        "sales",
-        _sales(org).filter(date__gte=date_from, date__lte=date_to),
-        F("date"),
-        "total",
-    )
-    add("collected", _payments(org, date_from, date_to), TruncDate("paid_at"), signed_amount())
+    add("sales", sales_memos(org, date_from, date_to), F("date"), "total")
+    add("collected", collections(org, date_from, date_to), TruncDate("paid_at"), signed_amount())
     for column, kind in (("other_income", EntryKind.INCOME), ("expenses", EntryKind.EXPENSE)):
-        add(column, _entries(org, kind, date_from, date_to), F("date"), "amount")
+        add(column, entries(org, kind, date_from, date_to), F("date"), "amount")
     return list(rows.values())
