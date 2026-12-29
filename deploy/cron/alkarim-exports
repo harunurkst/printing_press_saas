@@ -1,0 +1,4 @@
+# Backup emails (deploy/send-daily-exports.sh). Installed into /etc/cron.d by deploy/deploy.sh.
+# Runs every night; each press owner turns their own email on or off in Settings > Backup email.
+# The server clock is UTC: 17:30 UTC is 23:30 in Dhaka, after closing, so "today" is the finished day.
+30 17 * * * root /opt/alkarim/deploy/send-daily-exports.sh >> /var/log/alkarim-exports.log 2>&1
