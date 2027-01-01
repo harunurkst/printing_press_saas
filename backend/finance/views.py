@@ -17,6 +17,7 @@ from finance.serializers import (
     CollectionSerializer,
     DateRangeSerializer,
     EntryCreateSerializer,
+    EntryRowsQuerySerializer,
     EntrySerializer,
     SalesMemoSerializer,
     VoidSerializer,
@@ -163,11 +164,13 @@ class ReportViewSet(TenantViewSet):
         return self._rows(payments, CollectionSerializer)
 
     def _entries(self, request, kind: str):
-        rows = (
-            reports.entries(self.org, kind, *self._range(request))
-            .select_related("category", "created_by", "voided_by")
-            .order_by("date", "id")
-        )
+        rows = reports.entries(self.org, kind, *self._range(request))
+        params = EntryRowsQuerySerializer(data=request.query_params)
+        params.is_valid(raise_exception=True)
+        # A category breakdown line opens here: its rows add up to that line's amount.
+        if category := params.validated_data.get("category"):
+            rows = rows.filter(category_id=category)
+        rows = rows.select_related("category", "created_by", "voided_by").order_by("date", "id")
         return self._rows(rows, EntrySerializer)
 
     @action(detail=False, url_path="other-income")

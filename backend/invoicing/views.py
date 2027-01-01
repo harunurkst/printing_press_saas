@@ -11,6 +11,8 @@ from invoicing.serializers import (
     CopiesQuerySerializer,
     CustomerDetailSerializer,
     CustomerSerializer,
+    DeliveryQuerySerializer,
+    DeliverySerializer,
     InvoiceChangeSerializer,
     InvoiceCreateSerializer,
     InvoiceDetailSerializer,
@@ -88,6 +90,7 @@ class InvoiceViewSet(TenantViewSet, mixins.ListModelMixin, mixins.RetrieveModelM
         "create": "invoice.create",
         "update": "invoice.edit",
         "reminders": "invoice.reminders",
+        "deliveries": "invoice.reminders",
         "payments": "invoice.pay",
         "payment_due_date": "invoice.pay",
         "cancel": "invoice.cancel",
@@ -163,6 +166,15 @@ class InvoiceViewSet(TenantViewSet, mixins.ListModelMixin, mixins.RetrieveModelM
         memos = services.payment_reminders(self.org, **query.validated_data)
         page = self.paginate_queryset(memos)
         return self.get_paginated_response(ReminderSerializer(page, many=True).data)
+
+    @action(detail=False)
+    def deliveries(self, request):
+        """Jobs promised for delivery that are overdue or close, so none is missed."""
+        query = DeliveryQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        memos = services.delivery_reminders(self.org, **query.validated_data)
+        page = self.paginate_queryset(memos)
+        return self.get_paginated_response(DeliverySerializer(page, many=True).data)
 
     @action(detail=True, methods=["post"])
     def payments(self, request, pk=None):

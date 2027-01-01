@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowLeft, ReceiptText } from "lucide-react";
+import { ArrowLeft, ReceiptText, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 
+import DateInput from "@/components/forms/DateInput";
 import Money from "@/components/common/Money";
 import Pager from "@/components/common/Pager";
 import PhoneLink from "@/components/common/PhoneLink";
@@ -14,6 +15,7 @@ import PageHeader from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -26,7 +28,14 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import MemoLink from "@/features/invoicing/components/MemoLink";
 import { Link } from "@/i18n/navigation";
-import { addDays, isIsoDate, monthRange, todayInDhaka, useDateFormat } from "@/lib/dates";
+import {
+  addDays,
+  isFilterDate,
+  isIsoDate,
+  monthRange,
+  todayInDhaka,
+  useDateFormat,
+} from "@/lib/dates";
 import { TONE } from "@/lib/statusStyles";
 
 import { useCollections, useReportEntries, useSalesMemos, useSummary } from "../hooks/queries";
@@ -225,12 +234,28 @@ export default function ReportDetailsView() {
     from: parseAsString.withDefault(today),
     to: parseAsString.withDefault(today),
     page: parseAsInteger.withDefault(1),
+    category: parseAsInteger,
   });
   const valid = isIsoDate(params.from) && isIsoDate(params.to) && params.from <= params.to;
   // The figures come from the report itself, so each tab's total is exactly the report's.
   const summary = useSummary(params.from, params.to, valid);
   const oneDay = params.from === params.to;
-  const query: ReportRowsQuery = { date_from: params.from, date_to: params.to, page: params.page };
+  const entryFigure = params.figure === "expenses" || params.figure === "other_income";
+  // One category's rows, opened from its line in the report's breakdown.
+  const category = entryFigure ? params.category : null;
+  const categoryLine =
+    category === null || !summary.data
+      ? undefined
+      : (params.figure === "expenses"
+          ? summary.data.expenses_by_category
+          : summary.data.other_income_by_category
+        ).find((c) => c.category_id === category);
+  const query: ReportRowsQuery = {
+    date_from: params.from,
+    date_to: params.to,
+    page: params.page,
+    ...(category !== null && { category }),
+  };
   const onPageChange = (page: number) => void setParams({ page });
   const back = monthRange(params.from);
   const period = oneDay
@@ -256,6 +281,33 @@ export default function ReportDetailsView() {
         }
       />
 
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <div className="grid gap-1.5">
+          <Label htmlFor="details-from">{tReports("from")}</Label>
+          <DateInput
+            id="details-from"
+            className="w-40"
+            value={params.from}
+            onChange={(v) => isFilterDate(v) && v && void setParams({ from: v, page: 1 })}
+          />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="details-to">{tReports("to")}</Label>
+          <DateInput
+            id="details-to"
+            className="w-40"
+            value={params.to}
+            onChange={(v) => isFilterDate(v) && v && void setParams({ to: v, page: 1 })}
+          />
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => void setParams({ from: back.from, to: back.to, page: 1 })}
+        >
+          {t("wholeMonth")}
+        </Button>
+      </div>
+
       {oneDay && valid && (
         <div className="mb-4 flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => showDay(addDays(params.from, -1))}>
@@ -279,7 +331,9 @@ export default function ReportDetailsView() {
       {valid && (
         <Tabs
           value={params.figure}
-          onValueChange={(v) => void setParams({ figure: v as ReportFigure, page: 1 })}
+          onValueChange={(v) =>
+            void setParams({ figure: v as ReportFigure, page: 1, category: null })
+          }
           className="space-y-4"
         >
           <TabsList className="h-auto flex-wrap">
@@ -290,6 +344,23 @@ export default function ReportDetailsView() {
               </TabsTrigger>
             ))}
           </TabsList>
+
+          {category !== null && summary.data && (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="font-medium">
+                {t("categoryTotal", { category: categoryLine?.category ?? "—" })}{" "}
+                <Money value={categoryLine?.amount ?? "0"} className="font-semibold" />
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void setParams({ category: null, page: 1 })}
+              >
+                <X />
+                {t("allCategories")}
+              </Button>
+            </div>
+          )}
 
           <Card className="gap-0 overflow-hidden py-0">
             {!summary.data && <TableSkeleton />}
@@ -308,7 +379,9 @@ export default function ReportDetailsView() {
                 key={params.figure}
                 kind={params.figure === "expenses" ? "expense" : "income"}
                 query={query}
-                total={summary.data[params.figure]}
+                total={
+                  categoryLine?.amount ?? (category === null ? summary.data[params.figure] : "0")
+                }
                 onPageChange={onPageChange}
               />
             )}

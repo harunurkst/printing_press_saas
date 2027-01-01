@@ -35,7 +35,7 @@ export type EntryFilters = {
   is_void?: boolean;
 };
 
-export type CategoryAmount = { category: string; amount: string };
+export type CategoryAmount = { category_id: number; category: string; amount: string };
 
 /** GET /reports/summary/ — definitions in docs/PLAN.md §6. */
 export type ReportSummary = {
@@ -97,4 +97,10 @@ export type Collection = {
   note: string;
 };
 
-export type ReportRowsQuery = { date_from: string; date_to: string; page: number };
+export type ReportRowsQuery = {
+  date_from: string;
+  date_to: string;
+  page: number;
+  /** Expense and other-income rows only: one category's, as opened from its breakdown line. */
+  category?: number;
+};

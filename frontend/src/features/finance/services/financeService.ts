@@ -74,6 +74,6 @@ export function listReportEntries(
   query: ReportRowsQuery,
 ): Promise<Paginated<Entry>> {
   return axios.get(kind === "income" ? "/reports/other-income/" : "/reports/expenses/", {
-    params: query,
+    params: cleanParams(query),
   });
 }

@@ -75,11 +75,12 @@ def test_summary_figures(scenario):
     assert s["collected"] == Decimal("710")  # 400 + 300 + 200 - 200 refund + 10
     assert s["collected_by_method"] == {"cash": Decimal("410"), "bkash": Decimal("300")}
     assert s["other_income"] == Decimal("80")
-    assert s["other_income_by_category"] == [{"category": "Scrap sale", "amount": Decimal("80")}]
+    by_name = lambda rows: [(r["category"], r["amount"]) for r in rows]  # noqa: E731
+    assert by_name(s["other_income_by_category"]) == [("Scrap sale", Decimal("80"))]
     assert s["expenses"] == Decimal("220")  # voided 50 excluded
-    assert s["expenses_by_category"] == [
-        {"category": "Rent", "amount": Decimal("150")},
-        {"category": "Paper", "amount": Decimal("70")},
+    assert by_name(s["expenses_by_category"]) == [
+        ("Rent", Decimal("150")),
+        ("Paper", Decimal("70")),
     ]
     assert s["profit"] == Decimal("1360")  # 1500 + 80 - 220
     assert s["net_cash"] == Decimal("570")  # 710 + 80 - 220

@@ -598,6 +598,34 @@ def payment_reminders(org: Organization, *, no_date: bool = False):
     )
 
 
+def delivery_reminders(
+    org: Organization,
+    *,
+    date_from: Date | None = None,
+    date_to: Date | None = None,
+    order_status: str | None = None,
+):
+    """Active memos with a promised delivery date, earliest first.
+
+    Without dates: the ones overdue or due within REMIND_DAYS_AHEAD. Without a status: every
+    job not delivered yet; a status (Delivered too) shows only that stage.
+    """
+    memos = Invoice.objects.filter(
+        organization=org, status=InvoiceStatus.ACTIVE, delivery_date__isnull=False
+    )
+    if order_status:
+        memos = memos.filter(order_status=order_status)
+    else:
+        memos = memos.exclude(order_status=OrderStatus.DELIVERED)
+    if date_from is None and date_to is None:
+        date_to = timezone.localdate() + timedelta(days=REMIND_DAYS_AHEAD)
+    if date_from is not None:
+        memos = memos.filter(delivery_date__gte=date_from)
+    if date_to is not None:
+        memos = memos.filter(delivery_date__lte=date_to)
+    return memos.order_by("delivery_date", "memo_no")
+
+
 def customer_due(customer: Customer) -> Decimal:
     """Total still owed by a customer across their active memos."""
     return outstanding_due(customer.organization, customer=customer)

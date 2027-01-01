@@ -32,6 +32,9 @@ import type { CategoryAmount, ReportFigure } from "../types";
 
 import KpiCard from "./KpiCard";
 
+type BreakdownRow = { key: string; label: string; amount: string; href?: string };
+
+/** Amounts by method or category; a line with `href` opens the rows behind it. */
 function Breakdown({
   title,
   description,
@@ -40,7 +43,7 @@ function Breakdown({
 }: {
   title: string;
   description?: string;
-  rows: CategoryAmount[];
+  rows: BreakdownRow[];
   total: string;
 }) {
   const t = useTranslations("finance.reports");
@@ -56,9 +59,22 @@ function Breakdown({
         ) : (
           <ul className="space-y-2 text-sm">
             {rows.map((r) => (
-              <li key={r.category} className="flex justify-between gap-4">
-                <span>{r.category}</span>
-                <Money value={r.amount} />
+              <li key={r.key}>
+                {r.href ? (
+                  <Link
+                    href={r.href}
+                    aria-label={t("openCategory", { category: r.label })}
+                    className="hover:text-primary focus-visible:ring-ring -mx-1 flex justify-between gap-4 rounded px-1 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                  >
+                    <span>{r.label}</span>
+                    <Money value={r.amount} />
+                  </Link>
+                ) : (
+                  <div className="flex justify-between gap-4">
+                    <span>{r.label}</span>
+                    <Money value={r.amount} />
+                  </div>
+                )}
               </li>
             ))}
             <li className="flex justify-between gap-4 border-t pt-2 font-semibold">
@@ -128,6 +144,13 @@ export default function ReportsView() {
   }
 
   const s = summary.data;
+  const categoryRows = (figure: ReportFigure, rows: CategoryAmount[]): BreakdownRow[] =>
+    rows.map((r) => ({
+      key: String(r.category_id),
+      label: r.category,
+      amount: r.amount,
+      href: reportDetailsHref(figure, range.from, range.to, r.category_id),
+    }));
 
   return (
     <>
@@ -210,19 +233,22 @@ export default function ReportsView() {
               title={t("collectedByMethod")}
               description={t("collectedByMethodHint")}
               rows={PAYMENT_METHODS.map((m) => ({
-                category: tMethod(m),
+                key: m,
+                label: tMethod(m),
                 amount: s.collected_by_method[m] ?? "0",
               }))}
               total={s.collected}
             />
             <Breakdown
               title={t("expensesByCategory")}
-              rows={s.expenses_by_category}
+              description={t("byCategoryHint")}
+              rows={categoryRows("expenses", s.expenses_by_category)}
               total={s.expenses}
             />
             <Breakdown
               title={t("otherIncomeByCategory")}
-              rows={s.other_income_by_category}
+              description={t("byCategoryHint")}
+              rows={categoryRows("other_income", s.other_income_by_category)}
               total={s.other_income}
             />
           </div>
