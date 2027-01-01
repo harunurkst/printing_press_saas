@@ -42,12 +42,16 @@ def entries(org: Organization, kind: str, date_from: Date, date_to: Date):
 
 
 def _by_category(qs) -> list[dict]:
+    """Each category's total, largest first. `category_id` opens its rows in the report."""
     rows = (
-        qs.values("category__name")
+        qs.values("category_id", "category__name")
         .annotate(amount=Sum("amount"))
         .order_by("-amount", "category__name")
     )
-    return [{"category": r["category__name"], "amount": r["amount"]} for r in rows]
+    return [
+        {"category_id": r["category_id"], "category": r["category__name"], "amount": r["amount"]}
+        for r in rows
+    ]
 
 
 def summary(org: Organization, date_from: Date, date_to: Date) -> dict:

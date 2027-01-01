@@ -5,6 +5,8 @@ import type { Paginated } from "@/types/api";
 import type {
   Customer,
   CustomerDetail,
+  DeliveryFilters,
+  DeliveryReminder,
   InvoiceCreateInput,
   InvoiceDetail,
   InvoiceFilters,
@@ -25,6 +27,10 @@ export function listInvoices(filters: InvoiceFilters): Promise<Paginated<Invoice
 
 export function listReminders(noDate: boolean, page: number): Promise<Paginated<PaymentReminder>> {
   return axios.get("/invoices/reminders/", { params: { no_date: noDate, page } });
+}
+
+export function listDeliveries(filters: DeliveryFilters): Promise<Paginated<DeliveryReminder>> {
+  return axios.get("/invoices/deliveries/", { params: cleanParams(filters) });
 }
 
 export function getInvoice(id: number): Promise<InvoiceDetail> {

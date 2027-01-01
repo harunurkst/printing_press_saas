@@ -5,7 +5,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { cleanParams } from "@/lib/http/params";
 
 import * as api from "../services/invoicingService";
-import type { InvoiceDetail, InvoiceFilters } from "../types";
+import type { DeliveryFilters, InvoiceDetail, InvoiceFilters } from "../types";
 
 // One key factory per feature so invalidation is precise and greppable.
 export const invoicingKeys = {
@@ -19,6 +19,9 @@ export const invoicingKeys = {
   // Under invoices(), so any payment, new memo or date change refreshes them.
   reminders: (noDate: boolean, page: number) =>
     [...invoicingKeys.invoices(), "reminders", noDate, page] as const,
+  // Under invoices(), so a status change or new delivery date refreshes them.
+  deliveries: (filters: DeliveryFilters) =>
+    [...invoicingKeys.invoices(), "deliveries", cleanParams(filters)] as const,
   // Under invoices(), so every saved change refreshes it.
   history: (id: number, page: number) =>
     [...invoicingKeys.invoices(), "history", id, page] as const,
@@ -46,6 +49,15 @@ export function useReminders(noDate: boolean, page = 1) {
     queryFn: () => api.listReminders(noDate, page),
     placeholderData: keepPreviousData,
     refetchInterval: 10 * 60_000, // a screen left open overnight still shows today's reminders
+  });
+}
+
+export function useDeliveries(filters: DeliveryFilters) {
+  return useQuery({
+    queryKey: invoicingKeys.deliveries(filters),
+    queryFn: () => api.listDeliveries(filters),
+    placeholderData: keepPreviousData,
+    refetchInterval: 10 * 60_000, // a screen left open overnight still shows today's deliveries
   });
 }
 

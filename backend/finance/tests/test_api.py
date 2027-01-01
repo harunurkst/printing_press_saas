@@ -229,7 +229,9 @@ def test_summary_endpoint_defaults_to_current_month(api, owner, org, rent, scrap
         "50.00",
         "-150.00",
     )
-    assert body["expenses_by_category"] == [{"category": "Rent", "amount": "200.00"}]
+    assert body["expenses_by_category"] == [
+        {"category_id": rent.id, "category": "Rent", "amount": "200.00"}
+    ]
 
 
 def test_daily_endpoint(api, owner):

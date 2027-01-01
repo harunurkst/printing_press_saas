@@ -32,7 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import Can from "@/features/rbac/components/Can";
-import { isFilterDate, useDateFormat } from "@/lib/dates";
+import { isFilterDate, todayInDhaka, useDateFormat } from "@/lib/dates";
 import { PERMISSIONS } from "@/lib/rbac/permissions";
 import { cn } from "@/lib/utils";
 
@@ -50,11 +50,14 @@ export default function EntryList({ kind }: { kind: EntryKind }) {
   const t = useTranslations(`finance.${kind}`);
   const tf = useTranslations("finance.entry");
   const tMethod = useTranslations("invoicing.paymentMethod");
+  // Expenses open on today's, for the owner's daily check; "All dates" clears it (?from=&to=).
+  const today = todayInDhaka();
+  const defaultDay = kind === "expense" ? today : "";
   const [filters, setFilters] = useQueryStates({
     page: parseAsInteger.withDefault(1),
     category: parseAsInteger,
-    from: parseAsString.withDefault(""),
-    to: parseAsString.withDefault(""),
+    from: parseAsString.withDefault(defaultDay),
+    to: parseAsString.withDefault(defaultDay),
     voided: parseAsBoolean.withDefault(false),
   });
   const [adding, setAdding] = useState(false);
@@ -125,6 +128,20 @@ export default function EntryList({ kind }: { kind: EntryKind }) {
               onChange={(v) => isFilterDate(v) && void setFilters({ to: v, page: 1 })}
             />
           </div>
+          <Button
+            variant="outline"
+            disabled={filters.from === today && filters.to === today}
+            onClick={() => void setFilters({ from: today, to: today, page: 1 })}
+          >
+            {tf("today")}
+          </Button>
+          <Button
+            variant="outline"
+            disabled={!filters.from && !filters.to}
+            onClick={() => void setFilters({ from: "", to: "", page: 1 })}
+          >
+            {tf("allDates")}
+          </Button>
           <Button
             variant={filters.voided ? "default" : "outline"}
             aria-pressed={filters.voided}

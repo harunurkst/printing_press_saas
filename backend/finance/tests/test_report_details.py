@@ -146,3 +146,29 @@ def test_other_press_rows_are_never_listed(api, owner, other_org, make_user, day
     resp = api(stranger).get(f"{REPORTS}{path}/", DAY2)
     assert resp.status_code == 200
     assert resp.data["count"] == 0
+
+
+def test_a_category_line_opens_its_own_rows(api, org, owner, day2):
+    paper = CategoryFactory(organization=org, kind=EntryKind.EXPENSE, name="Paper")
+    with at(D2):
+        record(org, owner, paper, "30")
+        record(org, owner, paper, "45")
+    client = api(owner)
+    lines = client.get(f"{REPORTS}summary/", DAY2).data["expenses_by_category"]
+    assert [line["category"] for line in lines] == ["Rent", "Paper"]
+    for line in lines:
+        resp = client.get(f"{REPORTS}expenses/", {**DAY2, "category": line["category_id"]})
+        rows = resp.data["results"]
+        assert {r["category"]["name"] for r in rows} == {line["category"]}
+        assert total(rows) == Decimal(line["amount"])  # voided Rent 50 left out here too
+
+
+def test_category_filter_is_checked_and_stays_in_the_press(api, owner, other_org, make_user, day2):
+    client = api(owner)
+    assert client.get(f"{REPORTS}expenses/", {**DAY2, "category": "rent"}).status_code == 400
+    theirs = CategoryFactory(organization=other_org, kind=EntryKind.EXPENSE, name="Rent")
+    stranger = make_user(organization=other_org)
+    with at(D2):
+        record(other_org, stranger, theirs, "999")
+    resp = client.get(f"{REPORTS}expenses/", {**DAY2, "category": theirs.id})
+    assert (resp.status_code, resp.data["count"]) == (200, 0)

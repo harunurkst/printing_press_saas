@@ -82,7 +82,7 @@ A new organization starts with these five:
 | Invoice: view / create / edit | ✓ | ✓ | ✓ | | view, create |
 | Invoice: take payment | ✓ | ✓ | ✓ | | |
 | Invoice: cancel | ✓ | ✓ | | | |
-| Payment reminders | ✓ | | | | |
+| Payment & delivery reminders | ✓ | | | | |
 | Invoice: edit history | ✓ | | | | |
 | Activity log (everyone's actions) | ✓ | | | | |
 | Stock: view | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -160,6 +160,13 @@ themselves. A role in use can't be deleted. `GET/POST /roles/`, `PATCH/DELETE /r
     when the date has passed or is within 3 days. Each row shows that memo's order status;
     overdue rows are highlighted. If that memo has no date, the customer is listed
     under "no date". In the app only; no SMS or email.
+18. **Delivery reminders (added 2027-01-01, owner's dashboard and `/dashboard/deliveries/`).**
+    Active memos with a promised delivery date that has passed or is within 3 days and whose job
+    is not delivered yet, earliest first; overdue rows are highlighted. Each row shows the
+    customer, memo, memo date, delivery date, order status and who it is assigned to. The full
+    page filters by delivery date range (replacing the 3-day window) and order status (a status,
+    Delivered included, shows only that stage). Same `invoice.reminders` permission as payment
+    reminders. In the app only; no SMS or email.
 
 16. **A line is priced one of two ways:** quantity × rate (server computes the total), or a total
     typed in by hand (no rate; quantity optional). Sending both a rate and a total is rejected.
@@ -177,6 +184,7 @@ themselves. A role in use can't be deleted. `GET/POST /roles/`, `PATCH/DELETE /r
 - `POST /invoices/{id}/payments/`, `POST /invoices/{id}/cancel/`,
   `POST /invoices/{id}/payment-due-date/` (`invoice.pay`),
   `GET /invoices/reminders/?no_date=` (`invoice.reminders`),
+  `GET /invoices/deliveries/?date_from&date_to&order_status` (`invoice.reminders`),
   `POST /invoices/{id}/order-status/` (`invoice.status` permission)
 - `GET /customers/{id}/invoices/` (customer history with total due)
 
@@ -251,6 +259,14 @@ customer and who took it), `/reports/other-income/` and `/reports/expenses/` (en
 out). Same range parameters, paginated, `reports.view`. Each list is read from the same queryset
 its figure is summed from (`finance/reports.py`), so the rows always add up to the figure;
 the page shows the figure itself from `/reports/summary/`.
+
+**By category (added 2027-01-01).** Each line of "expenses by category" and "other income by
+category" (`category_id`, `category`, `amount`) opens the details page with `&category=<id>`;
+`/reports/expenses/` and `/reports/other-income/` take `?category=` and list only that category's
+rows, which add up to the line's amount. The range can be changed on the details page.
+
+**Expense screen (added 2027-01-01).** `/dashboard/expenses/` opens on today's expenses; the
+date filters (or "All dates") show other days.
 
 ## 6a. Activity log (added 2026-12-29)
 

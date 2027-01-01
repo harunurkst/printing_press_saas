@@ -22,6 +22,7 @@ import { useSession } from "@/features/auth/components/SessionContext";
 import KpiCard from "@/features/finance/components/KpiCard";
 import { useSummary } from "@/features/finance/hooks/queries";
 import PaymentStatusBadge from "@/features/invoicing/components/PaymentStatusBadge";
+import DeliveryReminders from "@/features/invoicing/components/DeliveryReminders";
 import PaymentReminders from "@/features/invoicing/components/PaymentReminders";
 import { useInvoices } from "@/features/invoicing/hooks/queries";
 import Can from "@/features/rbac/components/Can";
@@ -200,6 +201,7 @@ export default function DashboardOverview() {
         )}
         <Can permission={PERMISSIONS.INVOICE_REMINDERS}>
           <PaymentReminders />
+          <DeliveryReminders />
         </Can>
         <Can permission={PERMISSIONS.REPORTS_VIEW}>
           <FinanceKpis />

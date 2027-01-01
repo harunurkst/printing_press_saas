@@ -103,6 +103,28 @@ export type PaymentReminder = {
   order_status: OrderStatus;
 };
 
+/** A job promised for delivery (GET /invoices/deliveries/). */
+export type DeliveryReminder = {
+  id: number;
+  memo_no: number;
+  /** The memo's own date. */
+  date: string;
+  customer_id: number;
+  customer_name: string;
+  customer_mobile: string;
+  delivery_date: string;
+  order_status: OrderStatus;
+  assigned_to: string;
+};
+
+/** Without dates: overdue and the next 3 days. Without a status: every job not delivered. */
+export type DeliveryFilters = {
+  page?: number;
+  date_from?: string;
+  date_to?: string;
+  order_status?: OrderStatus;
+};
+
 export type InvoiceDetail = {
   id: number;
   memo_no: number;

@@ -164,6 +164,39 @@ class ReminderQuerySerializer(serializers.Serializer):
     no_date = serializers.BooleanField(default=False)
 
 
+class DeliverySerializer(serializers.ModelSerializer):
+    """A memo from services.delivery_reminders()."""
+
+    class Meta:
+        model = Invoice
+        fields = [
+            "id",
+            "memo_no",
+            "date",
+            "customer_id",
+            "customer_name",
+            "customer_mobile",
+            "delivery_date",
+            "order_status",
+            "assigned_to",
+        ]
+
+
+class DeliveryQuerySerializer(serializers.Serializer):
+    date_from = serializers.DateField(required=False)
+    date_to = serializers.DateField(required=False)
+    order_status = serializers.ChoiceField(OrderStatus.choices, required=False)
+
+    def validate(self, attrs):
+        if (
+            attrs.get("date_from")
+            and attrs.get("date_to")
+            and attrs["date_from"] > attrs["date_to"]
+        ):
+            raise serializers.ValidationError({"date_to": ["End date must be after start date."]})
+        return attrs
+
+
 class CopiesQuerySerializer(serializers.Serializer):
     MAX_DAYS = 366
 

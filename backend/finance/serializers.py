@@ -94,6 +94,12 @@ class DateRangeSerializer(serializers.Serializer):
         return attrs
 
 
+class EntryRowsQuerySerializer(DateRangeSerializer):
+    """A report's expense or other-income rows, optionally of one category."""
+
+    category = serializers.IntegerField(required=False, min_value=1)
+
+
 class SalesMemoSerializer(serializers.ModelSerializer):
     """A memo counted in the report's sales figure."""
 
