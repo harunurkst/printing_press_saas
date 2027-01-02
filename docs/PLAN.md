@@ -361,3 +361,12 @@ paginated) and `GET /activity/users/` (who can be picked in the filter); permiss
 8. **Owner's own copies of the data** (2026-12-26): a memo PDF download for any dates, and a daily
    email of everything as spreadsheet files. An owner only ever gets their own press's data; the
    whole-database backup stays with the platform admin.
+9. **Editable public website** (2027-01-02, for the handover): the press changes its landing page
+   from the dashboard (Website, `settings.manage`): site name, logo, phones, WhatsApp, every
+   heading and line in English and Bangla, the top photos, product headings and products, services
+   and machines, with uploaded photos. App `website`; one server shows one press's site
+   (`SITE_ORGANIZATION_ID`, or the only press). Texts left blank keep the built-in wording; each
+   press starts with the content the site had (`website/defaults.py`). The page is still a static
+   export: it is built with that built-in content and loads the press's own from `GET /site/` in
+   the browser. Photos live in a `media` Docker volume, backed up by `deploy/backup.sh`. The
+   printed memo heading stays fixed (`MEMO_DETAILS`).

@@ -36,6 +36,11 @@ services:
       MAILGUN_API_KEY: ${MAILGUN_API_KEY:-}
       MAILGUN_DOMAIN: ${MAILGUN_DOMAIN:-}
       DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-webmaster@localhost}
+      # The press whose website the public pages show. Empty: the only press on this server.
+      SITE_ORGANIZATION_ID: ${SITE_ORGANIZATION_ID:-}
+    volumes:
+      # Photos uploaded for the website; kept across rebuilds and copied by backup.sh.
+      - media:/app/backend/media
 
   caddy:
     image: caddy:2-alpine
@@ -53,5 +58,6 @@ services:
 
 volumes:
   pgdata:
+  media:
   caddy_data:
   caddy_config:

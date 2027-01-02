@@ -1,99 +1,73 @@
-import type { StaticImageData } from "next/image";
+import type { ImageFit } from "@/features/website/types";
 
-import annualCalendar from "./images/annual-calendar.jpg";
-import billBooks from "./images/bill-books.jpg";
-import bottleLabels from "./images/bottle-labels.jpg";
-import cashMemo from "./images/cash-memo.jpg";
-import clothBanner from "./images/cloth-banner.jpg";
-import crest from "./images/crest.jpg";
-import dieCutSticker from "./images/die-cut-sticker.jpg";
-import dieCuttingMachine from "./images/die-cutting-machine.jpg";
-import digitalPrinter from "./images/digital-printer.jpg";
-import doctorFile from "./images/doctor-file.jpg";
-import electionPoster from "./images/election-poster.jpg";
-import jersey from "./images/jersey.jpg";
-import keyRings from "./images/key-rings.jpg";
-import labelRolls from "./images/label-rolls.jpg";
-import lanyards from "./images/lanyards.jpg";
-import leaflet from "./images/leaflet.jpg";
-import mahfilPoster from "./images/mahfil-poster.jpg";
-import mugs from "./images/mugs.jpg";
-import paperCuttingMachine from "./images/paper-cutting-machine.jpg";
-import perforatingMachine from "./images/perforating-machine.jpg";
-import prescriptionPad from "./images/prescription-pad.jpg";
-import pvcBanner from "./images/pvc-banner.jpg";
-import ramadanCalendar from "./images/ramadan-calendar.jpg";
-import schoolKhata from "./images/school-khata.jpg";
-import tShirt from "./images/t-shirt.jpg";
-import visitingCard from "./images/visiting-card.jpg";
+/**
+ * The built-in website, shown until the server's content arrives and whenever it can't be had
+ * (no press set up yet, offline). The same content every press starts with in the dashboard
+ * (backend/website/defaults.py). Names are keys under `landing.items` / `landing.categories` /
+ * `landing.services.items`; `image` is a key of BUILTIN_IMAGES.
+ */
+type Builtin = { key: string; image?: string; fit?: ImageFit; white?: boolean };
 
-// `key` is the message key under `landing.items`. `contain` keeps the whole picture visible
-// (designs with text near the edges); the default fills the tile.
-// `onWhite` marks cut-out pictures with a white background, which need a white tile.
-type Product = { key: string; image?: StaticImageData; contain?: boolean; onWhite?: boolean };
-
-export const CATEGORIES = [
+export const BUILTIN_CATEGORIES: readonly { key: string; products: readonly Builtin[] }[] = [
   {
     key: "banners",
     products: [
-      { key: "clothBanner", image: clothBanner, contain: true },
-      { key: "pvcBanner", image: pvcBanner, contain: true },
-      { key: "mahfilPoster", image: mahfilPoster },
-      { key: "electionPoster", image: electionPoster },
+      { key: "clothBanner", image: "cloth-banner", fit: "contain" },
+      { key: "pvcBanner", image: "pvc-banner", fit: "contain" },
+      { key: "mahfilPoster", image: "mahfil-poster" },
+      { key: "electionPoster", image: "election-poster" },
     ],
   },
   {
     key: "education",
     products: [
-      { key: "annualCalendar", image: annualCalendar },
-      { key: "ramadanCalendar", image: ramadanCalendar },
-      { key: "schoolBooks", image: schoolKhata, contain: true, onWhite: true },
+      { key: "annualCalendar", image: "annual-calendar" },
+      { key: "ramadanCalendar", image: "ramadan-calendar" },
+      { key: "schoolBooks", image: "school-khata", fit: "contain", white: true },
     ],
   },
   {
     key: "office",
     products: [
-      { key: "visitingCard", image: visitingCard },
-      { key: "cashMemo", image: cashMemo },
-      { key: "billBook", image: billBooks },
-      { key: "leaflet", image: leaflet },
-      { key: "prescriptionPad", image: prescriptionPad },
-      { key: "doctorFile", image: doctorFile },
-      { key: "lanyard", image: lanyards },
+      { key: "visitingCard", image: "visiting-card" },
+      { key: "cashMemo", image: "cash-memo" },
+      { key: "billBook", image: "bill-books" },
+      { key: "leaflet", image: "leaflet" },
+      { key: "prescriptionPad", image: "prescription-pad" },
+      { key: "doctorFile", image: "doctor-file" },
+      { key: "lanyard", image: "lanyards" },
     ],
   },
   {
     key: "stickers",
     products: [
-      { key: "dieCutSticker", image: dieCutSticker },
-      { key: "bottleLabel", image: bottleLabels },
-      { key: "labelRoll", image: labelRolls },
+      { key: "dieCutSticker", image: "die-cut-sticker" },
+      { key: "bottleLabel", image: "bottle-labels" },
+      { key: "labelRoll", image: "label-rolls" },
     ],
   },
   {
     key: "gifts",
     products: [
-      { key: "crest", image: crest },
-      { key: "jersey", image: jersey },
-      { key: "tShirt", image: tShirt },
-      { key: "mug", image: mugs, contain: true, onWhite: true },
-      { key: "keyRing", image: keyRings },
+      { key: "crest", image: "crest" },
+      { key: "jersey", image: "jersey" },
+      { key: "tShirt", image: "t-shirt" },
+      { key: "mug", image: "mugs", fit: "contain", white: true },
+      { key: "keyRing", image: "key-rings" },
       { key: "lightingBoard" },
     ],
   },
-] as const satisfies readonly { key: string; products: readonly Product[] }[];
+];
 
-export const HERO_IMAGES = {
-  main: { key: "labelRoll", image: labelRolls },
-  side: [
-    { key: "visitingCard", image: visitingCard },
-    { key: "crest", image: crest },
-  ],
-} as const;
+export const BUILTIN_HERO: readonly Builtin[] = [
+  { key: "labelRoll", image: "label-rolls" },
+  { key: "visitingCard", image: "visiting-card" },
+  { key: "crest", image: "crest" },
+];
 
-export const PRINTING_SERVICES = ["digital", "clothBanner", "offset", "metal"] as const;
+export const BUILTIN_PRINTING = ["digital", "clothBanner", "offset", "metal"] as const;
 
-export const FINISHING_SERVICES = [
+export const BUILTIN_FINISHING = [
   "paperCutting",
   "dieCutting",
   "perforating",
@@ -101,11 +75,11 @@ export const FINISHING_SERVICES = [
   "binding",
 ] as const;
 
-export const MACHINES = [
-  { key: "digital", image: digitalPrinter },
-  { key: "paperCutting", image: paperCuttingMachine },
-  { key: "dieCutting", image: dieCuttingMachine },
-  { key: "perforating", image: perforatingMachine },
-] as const;
+export const BUILTIN_MACHINES: readonly Builtin[] = [
+  { key: "digital", image: "digital-printer", fit: "contain", white: true },
+  { key: "paperCutting", image: "paper-cutting-machine", white: true },
+  { key: "dieCutting", image: "die-cutting-machine", fit: "contain", white: true },
+  { key: "perforating", image: "perforating-machine", fit: "contain", white: true },
+];
 
-export const DESIGNER_COUNT = 7;
+export const BUILTIN_DESIGNER_COUNT = 7;

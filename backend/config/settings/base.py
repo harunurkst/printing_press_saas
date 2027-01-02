@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "invoicing",
     "finance",
     "inventory",
+    "website",
 ]
 
 MIDDLEWARE = [
@@ -83,6 +84,13 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Photos uploaded for the public website. nginx serves /media/ from here (a Docker volume).
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
+# The press whose website the public pages show. Blank: the only active press, if there is one.
+SITE_ORGANIZATION_ID = env.int("SITE_ORGANIZATION_ID", default=None)
 
 # Session auth for the same-site SPA. CSRF token is read by the SPA from the cookie.
 SESSION_COOKIE_HTTPONLY = True

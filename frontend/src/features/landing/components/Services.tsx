@@ -1,43 +1,44 @@
 import { PenTool, Printer, Scissors } from "lucide-react";
-import Image from "next/image";
-import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 
-import { DESIGNER_COUNT, FINISHING_SERVICES, MACHINES, PRINTING_SERVICES } from "../content";
+import type { ShownSite } from "../useShownSite";
 
-const GROUPS = [
-  { key: "printing", icon: Printer, services: PRINTING_SERVICES },
-  { key: "finishing", icon: Scissors, services: FINISHING_SERVICES },
-] as const;
+import SiteImage from "./SiteImage";
 
-export default function Services() {
-  const t = useTranslations("landing");
+export default function Services({ site }: { site: ShownSite }) {
+  const { text } = site;
+  const groups = [
+    { key: "printing", icon: Printer, services: site.printing },
+    { key: "finishing", icon: Scissors, services: site.finishing },
+  ].filter(({ services }) => services.length > 0);
 
   return (
     <section id="services" className="bg-muted/50 scroll-mt-16 border-y">
       <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 md:py-24">
         <h2 className="font-heading font-normal [&:lang(bn)]:font-semibold">
-          {t("services.title")}
+          {text("landing.services.title")}
         </h2>
-        <p className="text-muted-foreground mt-3">{t("services.subtitle")}</p>
+        <p className="text-muted-foreground mt-3">{text("landing.services.subtitle")}</p>
 
         <div className="mt-12 grid gap-10 md:grid-cols-3">
-          <div>
-            <PenTool aria-hidden className="text-primary size-5" />
-            <h3 className="mt-4 text-lg">{t("services.design.title")}</h3>
-            <p className="text-muted-foreground mt-3 text-sm">
-              {t("services.design.description", { count: DESIGNER_COUNT })}
-            </p>
-          </div>
-          {GROUPS.map(({ key, icon: Icon, services }) => (
+          {site.designerCount > 0 && (
+            <div>
+              <PenTool aria-hidden className="text-primary size-5" />
+              <h3 className="mt-4 text-lg">{text("landing.services.design.title")}</h3>
+              <p className="text-muted-foreground mt-3 text-sm">
+                {text("landing.services.design.description")}
+              </p>
+            </div>
+          )}
+          {groups.map(({ key, icon: Icon, services }) => (
             <div key={key}>
               <Icon aria-hidden className="text-primary size-5" />
-              <h3 className="mt-4 text-lg">{t(`services.${key}`)}</h3>
+              <h3 className="mt-4 text-lg">{text(`landing.services.${key}`)}</h3>
               <ul className="mt-3 divide-y text-sm">
                 {services.map((service) => (
-                  <li key={service} className="py-2">
-                    {t(`services.items.${service}`)}
+                  <li key={service.key} className="py-2">
+                    {service.name}
                   </li>
                 ))}
               </ul>
@@ -45,27 +46,25 @@ export default function Services() {
           ))}
         </div>
 
-        <ul className="mt-16 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {MACHINES.map(({ key, image }) => (
-            <li key={key} className="reveal-on-scroll">
-              <figure className="group">
-                {/* Product shots have white backgrounds, so the tile is the card colour's white. */}
-                <div className="bg-surface-base relative aspect-[4/3] overflow-hidden rounded-xl">
-                  <Image
-                    src={image}
-                    alt=""
-                    fill
+        {site.machines.length > 0 && (
+          <ul className="mt-16 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {site.machines.map((machine) => (
+              <li key={machine.key} className="reveal-on-scroll">
+                <figure className="group">
+                  <div
                     className={cn(
-                      "motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105",
-                      key === "paperCutting" ? "object-cover" : "object-contain p-3",
+                      "relative aspect-[4/3] overflow-hidden rounded-xl",
+                      machine.whiteBackground ? "bg-surface-base" : "bg-muted",
                     )}
-                  />
-                </div>
-                <figcaption className="mt-3 text-sm">{t(`services.items.${key}`)}</figcaption>
-              </figure>
-            </li>
-          ))}
-        </ul>
+                  >
+                    <SiteImage item={machine} padding="p-3" />
+                  </div>
+                  <figcaption className="mt-3 text-sm">{machine.name}</figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );

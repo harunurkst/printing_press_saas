@@ -74,5 +74,10 @@ use threads to check memo numbering and overpayment races).
   list the rows behind each figure, from the same querysets as `/reports/summary/` (keep them shared).
 - Activity log: `GET /activity/` (`activity.view`, Owner only by default) is read from existing rows
   (`core/activity.py`); a new kind of action that should show there needs a source added there.
+- Public website (`website` app, PLAN decision 9): `GET /site/` (no sign-in) is what the landing page
+  shows; the dashboard edits it through `GET|PATCH /website/`, `PUT|DELETE /website/logo/`,
+  `/website/categories/` and `/website/items/` (create, PATCH, DELETE, `move/`, `photo/`), all
+  `settings.manage`. Rewordable text keys are listed in `website/texts.py` and
+  `frontend/src/features/website/texts.ts` (a unit test keeps them equal).
 - Money/quantities are JSON strings (`"700.00"`). Business errors come back as 400
   `{"field": ["message"]}` or `{"detail": "message"}`.

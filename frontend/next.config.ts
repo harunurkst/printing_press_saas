@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
       { source: "/api/:path*/", destination: `${DEV_API_ORIGIN}/api/:path*/` },
       { source: "/admin/:path*/", destination: `${DEV_API_ORIGIN}/admin/:path*/` },
       { source: "/admin/", destination: `${DEV_API_ORIGIN}/admin/` },
+      // Uploaded website photos (Django serves them in development; nginx in production).
+      { source: "/media/:path*", destination: `${DEV_API_ORIGIN}/media/:path*` },
     ],
   }),
 };

@@ -3,6 +3,7 @@ import {
   ArrowUpCircle,
   BarChart3,
   FilePlus2,
+  Globe,
   History,
   LayoutDashboard,
   Package,
@@ -115,6 +116,12 @@ export const DASHBOARD_NAV: readonly DashboardNavGroup[] = [
         key: "settings",
         href: "/dashboard/settings",
         icon: Settings,
+        permission: PERMISSIONS.SETTINGS_MANAGE,
+      },
+      {
+        key: "website",
+        href: "/dashboard/website",
+        icon: Globe,
         permission: PERMISSIONS.SETTINGS_MANAGE,
       },
       {

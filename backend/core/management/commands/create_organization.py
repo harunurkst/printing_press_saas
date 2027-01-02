@@ -7,6 +7,7 @@ from django.db import transaction
 from core.models import DefaultRole, Organization, User
 from core.services import create_default_roles, default_role
 from finance.services import create_default_categories
+from website.services import website_for
 
 
 class Command(BaseCommand):
@@ -36,4 +37,5 @@ class Command(BaseCommand):
             user.set_password(password)
             user.save()
             create_default_categories(org)
+            website_for(org)  # the starting website content
         self.stdout.write(self.style.SUCCESS(f"Created organization #{org.pk} '{org.name}'."))
