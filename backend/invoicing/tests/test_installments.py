@@ -185,6 +185,7 @@ def latest_due_memo(api, user, memo):
     return api(user).get(f"{INVOICES}{memo.pk}/").data["latest_due_memo"]
 
 
+@time_machine.travel(DAY_0, tick=False)  # the promised dates must stay in the future
 def test_a_newer_unpaid_memo_takes_over_the_payment_date(api, org, owner):
     first = make_invoice(org, owner, total="500", payment_due_date=promised(365))
     assert latest_due_memo(api, owner, first) is None
